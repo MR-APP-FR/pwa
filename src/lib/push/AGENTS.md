@@ -2,7 +2,7 @@
 
 ## Métier
 
-Notifications navigateur pour messages bureau, relances ouverture tardive, rappel dispos mercredi.
+Notifications navigateur pour messages bureau, relances ouverture tardive, rappel dispos mardi 10h.
 
 ## Fichiers
 

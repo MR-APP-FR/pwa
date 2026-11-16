@@ -2,7 +2,7 @@
 
 ## Métier
 
-Chaque employé déclare ses dispos pour la **semaine prochaine** (créneaux par jour). Rappel automatique le mercredi (Edge `availability-reminder` + badge accueil).
+Chaque employé déclare ses dispos pour la **semaine prochaine** (créneaux par jour). Rappel automatique le **mardi 10h** Paris (Edge `availability-reminder` : message staff + Web Push + badge accueil).
 
 ## Écran
 

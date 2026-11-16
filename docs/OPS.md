@@ -1,6 +1,6 @@
 # Ops : crons, automatisations, APIs externes
 
-État au **2026-10-25**. Source de vérité des jobs : `supabase/migrations/20260827220000_gre_supabase_cron_jobs.sql`, `20260828120000_gre_week_staff_dispatch.sql`, `20260906184500_gre_messages_ca_inter_channels.sql`, `20260906164900_gre_weather_brief_cron.sql`, `20261008190000_gre_staff_pool_score_weekly_cron.sql`, `20261025190000_gre_ca_monthly_compare.sql`.
+État au **2026-11-16**. Source de vérité des jobs : `supabase/migrations/20260827220000_gre_supabase_cron_jobs.sql`, `20260828120000_gre_week_staff_dispatch.sql`, `20260906184500_gre_messages_ca_inter_channels.sql`, `20260906164900_gre_weather_brief_cron.sql`, `20261008190000_gre_staff_pool_score_weekly_cron.sql`, `20261025190000_gre_ca_monthly_compare.sql`, `20261116110749_gre_availability_reminder_tuesday.sql`.
 
 Pastilles CRM (admin) : RPC `get_crm_badge_counts` — compteurs ouverture en retard + bureau non lu (`late_closing` toujours 0) ; consommée par `CrmBadgesProvider` (poll 30s).
 
@@ -28,8 +28,8 @@ Les crons **Vercel** du CRM sont **désactivés** (`admin-desktop-app/vercel.jso
 | `weather-brief-utc7` | `0 7 * * *` | 09:00 | Edge Function `weather-brief` — message + push par employé planifié |
 | `weather-brief-utc8` | `0 8 * * *` | 10:00 | Idem (2e passage DST ; gate Paris hour = 9) |
 | `opening-late-every-15m` | `*/15 * * * *` | toutes les 15 min | Edge Function `opening-late` |
-| `availability-reminder-utc7` | `0 7 * * 3` | mercredi 09:00 | Edge Function `availability-reminder` |
-| `availability-reminder-utc8` | `0 8 * * 3` | mercredi 10:00 | Idem (2e passage) |
+| `availability-reminder-utc8` | `0 8 * * 2` | mardi 10:00 | Edge Function `availability-reminder` (message + push teneurs sans dispos N+1) |
+| `availability-reminder-utc9` | `0 9 * * 2` | mardi 11:00 été / 10:00 hiver | Idem (2e passage DST ; gate Paris hour = 10) |
 | `staff-pool-score-utc7` | `0 7 * * 1` | lundi 09:00 | SQL `internal.compute_staff_pool_scores()` — catégories staff + prune sites / inactifs |
 | `staff-pool-score-utc8` | `0 8 * * 1` | lundi 10:00 | Idem (2e passage DST ; fenêtre Paris 8–10) |
 
@@ -51,7 +51,7 @@ Secrets Edge (dashboard Supabase, pas git) : `SUPABASE_URL`, `SUPABASE_SERVICE_R
 | `weather-sync` | Open-Meteo forecast + archive ERA5, upsert `site_weather`, calendrier FR, `crowd_level` | Open-Meteo (sans clé) |
 | `weather-brief` | 9h Paris : 1 `staff_message` + Web Push par employé planifié (catalogue encourage) | Web Push (VAPID) |
 | `opening-late` | Créneaux matin / après-midi Paris : relance si ouverture manquante (heure = `site_day_hours` sinon fiche) + Web Push | Web Push (VAPID) |
-| `availability-reminder` | Mercredi : rappel dispos N+1 + Web Push | Web Push (VAPID) |
+| `availability-reminder` | Mardi 10h Paris : rappel dispos N+1 (message staff + Web Push) | Web Push (VAPID) |
 | `claim-login` | Login terrain par `public.user.login` **ou** `email` (**sans filtre `actif`**) : claim MDP 1re fois ou `signInWithPassword` ; MDP trop court → `weak_password` ; `verify_jwt: false` | Auth Admin (service role) |
 | `admin-pwa-view` | Vue admin CRM sur PWA : `mint` (JWT admin → view_token) / `list` / `impersonate` (magic-link employé) ; `verify_jwt: false` | Auth Admin (service role) |
 | `ca-daily-pdf` | 21h Paris : message canal CA + **brief IA** → `ai_insight` + `staff_message` ; PDF au clic CRM | Azure AI Foundry (`FOUNDRY_*`) |

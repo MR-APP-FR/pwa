@@ -103,7 +103,8 @@ Deno.serve(async () => {
 
   const now = new Date();
   const paris = parisParts(now);
-  if (paris.jourSemaineKey !== "3" || paris.hour !== 9) {
+  // Mardi 10h Europe/Paris (crons UTC 8 + UTC 9 selon DST).
+  if (paris.jourSemaineKey !== "2" || paris.hour !== 10) {
     return Response.json({
       ok: true,
       skipped: "outside_window",
@@ -143,7 +144,7 @@ Deno.serve(async () => {
   try {
     const [{ data: users, error: usersError }, { data: availabilityRows, error: availError }] =
       await Promise.all([
-        supabase.from("user").select("id, actif"),
+        supabase.from("user").select("id, actif, role"),
         supabase
           .from("availability")
           .select("user_id")
@@ -160,8 +161,9 @@ Deno.serve(async () => {
         .filter((id) => Number.isFinite(id) && id > 0),
     );
 
+    // Teneurs actifs sans dispos N+1 (exclut techniciens maintenance).
     const targetIds = (users ?? [])
-      .filter((u) => u.actif !== false)
+      .filter((u) => u.actif !== false && u.role !== "maintenance")
       .map((u) => Number(u.id))
       .filter((id) => Number.isFinite(id) && id > 0 && !submitted.has(id));
 

@@ -34,7 +34,7 @@
 - `useSiteWeather` — lit `site_weather` (écrit par Edge `weather-sync`)
 - `useUnreadStaffMessageCount`, `useUnreadPlanningAssignedCount` — RPC badges, pas d’inbox
 - `usePendingPlanningAcks` — validation planning pending → todo + deep-link `?week=`
-- `useAvailability` + `isAvailabilityReminderWindow` — badge dispos mercredi
+- `useAvailability` + `isAvailabilityReminderWindow` — badge dispos mardi ≥10h Paris
 - `useHomeAssistantTodos` — badges (messages, **validation planning**, dispos, photo, CNI, push)
 
 ## Transverse

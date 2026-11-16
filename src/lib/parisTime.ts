@@ -187,15 +187,15 @@ export function getParisHour(date: Date = new Date()): number {
 }
 
 /**
- * Fenêtre de rappel dispos : mercredi 9h → dimanche inclus (heure Paris).
- * Lundi/mardi : pas de badge ; mercredi avant 9h : pas encore.
+ * Fenêtre de rappel dispos : mardi 10h → dimanche inclus (heure Paris).
+ * Lundi : pas de badge ; mardi avant 10h : pas encore.
  */
 export function isAvailabilityReminderWindow(instant: Date = new Date()): boolean {
   const today = toParisLocalDate(instant);
   const dateIso = toIsoDateString(today);
   const jour = dateIsoToJourSemaineKey(dateIso);
-  if (jour === '1' || jour === '2') return false;
-  if (jour === '3') return getParisHour(instant) >= 9;
+  if (jour === '1') return false;
+  if (jour === '2') return getParisHour(instant) >= 10;
   return true;
 }
 
