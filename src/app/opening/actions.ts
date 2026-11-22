@@ -27,6 +27,8 @@ interface SubmitOpeningInput {
   observations: string | null;
   clientLat: number | null;
   clientLng: number | null;
+  clientAccuracyM: number | null;
+  clientGeoError: 'denied' | 'timeout' | 'unavailable' | 'unsupported' | null;
   chronoSeconds: number | null;
   chronoConfirmOutOfRange: boolean;
   panneaux: Record<string, boolean> | null;
@@ -42,6 +44,8 @@ function parseJsonObject(formData: FormData, key: string): unknown | null {
     return null;
   }
 }
+
+const GEO_ERROR_CODES = new Set(['denied', 'timeout', 'unavailable', 'unsupported']);
 
 function optionalCoord(formData: FormData, key: string, min: number, max: number): number | null {
   const raw = formData.get(key);
@@ -71,10 +75,31 @@ function parseInput(formData: FormData): SubmitOpeningInput | { error: string } 
   const observations = observationsRaw.length === 0 ? null : observationsRaw;
   const clientLat = optionalCoord(formData, 'clientLat', -90, 90);
   const clientLng = optionalCoord(formData, 'clientLng', -180, 180);
-  const clientPair =
+  const clientAccuracyRaw = formData.get('clientAccuracyM');
+  const clientAccuracyParsed =
+    clientAccuracyRaw === null || clientAccuracyRaw === ''
+      ? null
+      : Number(clientAccuracyRaw);
+  const clientAccuracyM =
+    clientLat != null &&
+    clientLng != null &&
+    clientAccuracyParsed != null &&
+    Number.isFinite(clientAccuracyParsed) &&
+    clientAccuracyParsed >= 0
+      ? clientAccuracyParsed
+      : null;
+  const geoErrorRaw = String(formData.get('clientGeoError') ?? '').trim();
+  const clientGeoError =
+    clientLat == null && clientLng == null && GEO_ERROR_CODES.has(geoErrorRaw)
+      ? (geoErrorRaw as SubmitOpeningInput['clientGeoError'])
+      : null;
+  const clientPair: Pick<
+    SubmitOpeningInput,
+    'clientLat' | 'clientLng' | 'clientAccuracyM' | 'clientGeoError'
+  > =
     clientLat != null && clientLng != null
-      ? { clientLat, clientLng }
-      : { clientLat: null, clientLng: null };
+      ? { clientLat, clientLng, clientAccuracyM, clientGeoError: null }
+      : { clientLat: null, clientLng: null, clientAccuracyM: null, clientGeoError };
 
   const isChronoDay = dateIsoToJourSemaineKey(date) === CHRONO_WEEKDAY_KEY;
   let chronoSeconds: number | null = null;
@@ -165,8 +190,15 @@ export async function submitOpeningForm(formData: FormData): Promise<SubmitOpeni
         fond_caisse_100: parsed.fondCaisse100,
         observations: parsed.observations,
         ...(parsed.clientLat != null && parsed.clientLng != null
-          ? { client_lat: parsed.clientLat, client_lng: parsed.clientLng }
-          : {}),
+          ? {
+              client_lat: parsed.clientLat,
+              client_lng: parsed.clientLng,
+              client_accuracy_m: parsed.clientAccuracyM,
+              client_geo_error: null,
+            }
+          : parsed.clientGeoError != null
+            ? { client_geo_error: parsed.clientGeoError }
+            : {}),
         ...(parsed.chronoSeconds != null ? { chrono_seconds: parsed.chronoSeconds } : {}),
         ...(parsed.panneaux != null ? { panneaux: parsed.panneaux } : {}),
         ...(parsed.affaires != null ? { affaires: parsed.affaires } : {}),

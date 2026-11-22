@@ -20,7 +20,8 @@ Fin de journée : chiffres caisse, checklist, photo télécollecte, enveloppe, G
 | Enveloppe | `recette − CB − payes − frais` (null → 0) ; confirmation UI avant Valider |
 | Frais | `frais` numeric + `frais_raison` text (obligatoire si frais > 0) |
 | Nettoyage | `nettoyage_fait`, `photo_seau_url` / `photo_seau_source` / `photo_seau_captured_at`, `nettoyage_raison` |
-| Geo | [../../lib/geo.ts](../../lib/geo.ts) `evaluateClosingForce` |
+| Geo | [../../lib/geo.ts](../../lib/geo.ts) `evaluateClosingForce` ; fix via [../../lib/geolocation.ts](../../lib/geolocation.ts) → `client_lat/lng` + `client_accuracy_m` (`coords.accuracy`) ou `client_geo_error` (`denied`/`timeout`/`unavailable`/`unsupported`) |
+| Forçage UX | Modale raison : titres / hints / placeholders distincts trop tôt / trop loin / GPS KO / permission refusée (i18n `forceReason*`) |
 | Deadline | [../../lib/parisTime.ts](../../lib/parisTime.ts) `getExpectedClosingDeadline` (`ferme`) |
 | Photo | Storage `telecollecte-photos` — path en DB (`photo_url`, `photo_parking_url`, `photo_seau_url`) |
 | Parking | Si `site_infos.carte_parking` : photo carte **ou** `photo_parking_raison` |

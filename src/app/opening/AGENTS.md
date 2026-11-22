@@ -20,7 +20,7 @@ Le teneur (ou le double) valide l’ouverture du manège : feuilles de jour, tic
 | Lundi | [MondayOpeningChecks](../../components/forms/MondayOpeningChecks.tsx) — panneaux collés/volants + affaires (reste si absent) ; prop `disabled` si lock |
 | Retard | [late-opening-actions.ts](late-opening-actions.ts) → RPC `report_late_opening_to_bureau` (titre `⚠️ Ouverture`, corps Site/Teneur/Date/Raison/`🕒 Heure d'ouverture`) ; enrichi au submit `opening_form` |
 | Table | `opening_form` — upsert `onConflict: site_id,date` ; colonnes JSON `panneaux`, `affaires` |
-| Colonnes récentes | `client_lat`, `client_lng`, `chrono_seconds`, parking, `panneaux`, `affaires` |
+| Colonnes récentes | `client_lat`, `client_lng`, `client_accuracy_m`, `client_geo_error`, `chrono_seconds`, parking, `panneaux`, `affaires` |
 | RPC | `report_chrono_out_of_range` — message canal `bureau` + `intervention` urgente |
 | RPC stock | `report_opening_low_stock_to_bureau` — Bureau si feuilles/FDJ < 10 (`opening_low_feuilles`) ou tickets < 500 (`opening_low_tickets`) |
 | RPC lundi | `report_monday_opening_issues_to_bureau` — kind `monday_opening_issues` si panneau/affaire manquant |

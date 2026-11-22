@@ -39,6 +39,10 @@ export interface OpeningFormRow {
   submitted_at: string;
   client_lat: number | null;
   client_lng: number | null;
+  /** Rayon d'incertitude GPS (m), `coords.accuracy`. */
+  client_accuracy_m: number | null;
+  /** Échec getCurrentPosition si pas de fix. */
+  client_geo_error: 'denied' | 'timeout' | 'unavailable' | 'unsupported' | null;
   chrono_seconds: number | null;
   panneaux: OpeningPanneaux | null;
   affaires: OpeningAffaires | null;
@@ -101,6 +105,10 @@ export interface ClosingFormRow {
   force_client_lng: number | null;
   client_lat: number | null;
   client_lng: number | null;
+  /** Rayon d'incertitude GPS (m), `coords.accuracy`. */
+  client_accuracy_m: number | null;
+  /** Échec getCurrentPosition si pas de fix. */
+  client_geo_error: 'denied' | 'timeout' | 'unavailable' | 'unsupported' | null;
 }
 
 export interface DailyInfoRow {

@@ -465,6 +465,9 @@ function OpeningContent() {
         if (geo.ok) {
           fd.set('clientLat', String(geo.latitude));
           fd.set('clientLng', String(geo.longitude));
+          if (geo.accuracyM != null) fd.set('clientAccuracyM', String(geo.accuracyM));
+        } else {
+          fd.set('clientGeoError', geo.error);
         }
 
         const result = await submitOpeningForm(fd);

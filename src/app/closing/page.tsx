@@ -357,6 +357,8 @@ function ClosingContent() {
     beforeDeadline: isBeforeClosingDeadline,
   });
   const isFar = geoFix?.ok === true && forceCheck.distanceM != null;
+  const geoDenied = geoFix?.ok === false && geoFix.error === 'denied';
+  const geoTimeout = geoFix?.ok === false && geoFix.error === 'timeout';
   // Avant l'échéance (`ferme`) on laisse remplir le formulaire : la
   // validation classique attend l'heure. « Forcer » seulement si trop loin,
   // GPS KO déjà révélé, ou choix explicite de fermer le site plus tôt.
@@ -364,12 +366,25 @@ function ClosingContent() {
   const forceModalTitleKey = isFar
     ? 'forms.closing.forceReasonLabelFar'
     : forceCheck.geoFailed
-      ? 'forms.closing.forceReasonLabelGeo'
+      ? geoDenied
+        ? 'forms.closing.forceReasonLabelGeoDenied'
+        : 'forms.closing.forceReasonLabelGeo'
       : 'forms.closing.forceReasonLabelEarly';
+  const forceModalHintKey = isFar
+    ? 'forms.closing.forceReasonHintFar'
+    : forceCheck.geoFailed
+      ? geoDenied
+        ? 'forms.closing.forceReasonHintGeoDenied'
+        : geoTimeout
+          ? 'forms.closing.forceReasonHintGeoTimeout'
+          : 'forms.closing.forceReasonHintGeo'
+      : 'forms.closing.forceReasonHintEarly';
   const forceModalPlaceholderKey = isFar
     ? 'forms.closing.forceReasonPlaceholderFar'
     : forceCheck.geoFailed
-      ? 'forms.closing.forceReasonPlaceholderGeo'
+      ? geoDenied
+        ? 'forms.closing.forceReasonPlaceholderGeoDenied'
+        : 'forms.closing.forceReasonPlaceholderGeo'
       : 'forms.closing.forceReasonPlaceholderEarly';
 
   const parkingSatisfied =
@@ -637,11 +652,16 @@ function ClosingContent() {
       try {
         let clientLat: number | null = null;
         let clientLng: number | null = null;
+        let clientAccuracyM: number | null = null;
+        let clientGeoError: string | null = null;
         const fix = await requestGeolocation();
         setGeoFix(fix);
         if (fix.ok) {
           clientLat = fix.latitude;
           clientLng = fix.longitude;
+          clientAccuracyM = fix.accuracyM;
+        } else {
+          clientGeoError = fix.error;
         }
 
         const check = evaluateClosingForce({
@@ -699,6 +719,8 @@ function ClosingContent() {
         }
         if (clientLat != null) fd.set('clientLat', String(clientLat));
         if (clientLng != null) fd.set('clientLng', String(clientLng));
+        if (clientAccuracyM != null) fd.set('clientAccuracyM', String(clientAccuracyM));
+        if (clientGeoError != null) fd.set('clientGeoError', clientGeoError);
         if (check.needsForce && reason) fd.set('forceReason', reason.trim());
 
         const result = await submitClosingForm(fd);
@@ -1271,6 +1293,15 @@ function ClosingContent() {
       doneLabel={t('forms.closing.forceSubmit')}
       hideDoneButton
     >
+      <p className="mb-3 text-sm leading-relaxed" style={{ color: colors.TEXT_SECONDARY }}>
+        {t(forceModalHintKey, {
+          time: closingDeadlineLabel,
+          meters:
+            forceCheck.distanceM != null
+              ? String(forceCheck.distanceM)
+              : String(GEO_CLOSE_MAX_METERS),
+        })}
+      </p>
       <textarea
         autoFocus
         placeholder={t(forceModalPlaceholderKey, { time: closingDeadlineLabel })}

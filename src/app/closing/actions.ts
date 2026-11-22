@@ -39,6 +39,16 @@ function optionalCoord(formData: FormData, key: string, min: number, max: number
   return n;
 }
 
+const GEO_ERROR_CODES = new Set(['denied', 'timeout', 'unavailable', 'unsupported']);
+
+function optionalGeoError(
+  formData: FormData,
+): 'denied' | 'timeout' | 'unavailable' | 'unsupported' | null {
+  const raw = String(formData.get('clientGeoError') ?? '').trim();
+  if (!GEO_ERROR_CODES.has(raw)) return null;
+  return raw as 'denied' | 'timeout' | 'unavailable' | 'unsupported';
+}
+
 function nullableText(formData: FormData, key: string): string | null {
   const raw = formData.get(key);
   if (typeof raw !== 'string') return null;
@@ -214,6 +224,16 @@ export async function submitClosingForm(formData: FormData): Promise<SubmitClosi
 
   const clientLat = optionalCoord(formData, 'clientLat', -90, 90);
   const clientLng = optionalCoord(formData, 'clientLng', -180, 180);
+  const clientAccuracyRaw = nullableNumber(formData, 'clientAccuracyM');
+  const clientAccuracyM =
+    clientLat != null &&
+    clientLng != null &&
+    clientAccuracyRaw != null &&
+    clientAccuracyRaw >= 0
+      ? clientAccuracyRaw
+      : null;
+  const clientGeoError =
+    clientLat == null && clientLng == null ? optionalGeoError(formData) : null;
   const forceCheck = evaluateClosingForce({
     anchorLatitude: openingRow?.client_lat,
     anchorLongitude: openingRow?.client_lng,
@@ -377,8 +397,15 @@ export async function submitClosingForm(formData: FormData): Promise<SubmitClosi
         force_client_lat: forceCheck.needsForce && !forceCheck.geoFailed ? clientLat : null,
         force_client_lng: forceCheck.needsForce && !forceCheck.geoFailed ? clientLng : null,
         ...(clientLat != null && clientLng != null
-          ? { client_lat: clientLat, client_lng: clientLng }
-          : {}),
+          ? {
+              client_lat: clientLat,
+              client_lng: clientLng,
+              client_accuracy_m: clientAccuracyM,
+              client_geo_error: null,
+            }
+          : {
+              client_geo_error: clientGeoError,
+            }),
       },
       { onConflict: 'site_id,date' },
     )
