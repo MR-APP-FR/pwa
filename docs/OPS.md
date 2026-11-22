@@ -68,7 +68,7 @@ Secrets Edge (dashboard Supabase, pas git) : `SUPABASE_URL`, `SUPABASE_SERVICE_R
 | `bureau-weekly-digest` | Hebdo qui déclarer → `ai_insight` (`bureau_weekly_declaration`) + enrich message Bureau | Azure AI Foundry (`FOUNDRY_*`) |
 | `terrain-forms-week-digest` | Synthèse formulaires semaine → `ai_insight` (`terrain_forms_week`) ; bandeaux O/F | Azure AI Foundry (`FOUNDRY_*`) |
 | `suggestions-cluster-digest` | Clustering suggestions → `ai_insight` (`suggestions_cluster_digest`) ; CRM Lancer | Azure AI Foundry (`FOUNDRY_*`) |
-| `closing-vision` | Après submit fermeture (ou batch) : vision seau + parking → `ai_insight` | Azure AI Foundry (`FOUNDRY_*`) |
+| `closing-vision` | Après submit fermeture (ou batch) : vision seau + parking → `ai_insight` ; si `fail` → DM + push PWA (variantes FR, idempotent site × jour) | Azure AI Foundry (`FOUNDRY_*`) + Web Push (`staff-push`) |
 | `opening-vision` | Après submit info-jour (nettoyage veille = Non) : vision photo → `ai_insight` | Azure AI Foundry (`FOUNDRY_*`) |
 
 ## Déclenché par un humain (pas un cron)

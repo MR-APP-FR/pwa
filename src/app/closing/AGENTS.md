@@ -32,6 +32,7 @@ Fin de journée : chiffres caisse, checklist, photo télécollecte, enveloppe, G
 
 - CRM lit fermeture + CA agrégé + frais dans preview PWA ; même formule enveloppe [`closing-enveloppe.ts`](../../../admin-desktop-app/lib/utils/closing-enveloppe.ts).
 - Message Bureau auto si fermeture forcée (RPC) : titre `⚠️ Fermeture`, corps `🔒 Fermeture forcée` + Site/Teneur/Date/Raison/`🕒 Heure de fermeture`. Motifs techniques (early / distance / GPS) dans `meta` — la card CRM affiche **tous** les motifs actifs (pas un seul).
+- Vision `fail` (Edge `closing-vision`) : DM + push à l’auteur de la fermeture — seau (variantes globales) ; parking (texte selon `daily_info.carte_parking` ce matin). Idempotent `meta.kind` site × jour.
 
 ## Ne pas casser
 

@@ -28,7 +28,7 @@ Jobs automatiques côté Supabase (plus de cron Vercel). Déclenchés par `pg_cr
 | [bureau-weekly-digest/index.ts](bureau-weekly-digest/index.ts) | Hebdo qui déclarer → `ai_insight` (`bureau_weekly_declaration`) + enrich message `⚠️ Hebdo` | Azure Foundry |
 | [terrain-forms-week-digest/index.ts](terrain-forms-week-digest/index.ts) | Synthèse O/F semaine → `ai_insight` (`terrain_forms_week`) ; bandeaux boards | Azure Foundry |
 | [suggestions-cluster-digest/index.ts](suggestions-cluster-digest/index.ts) | Clustering idées ouvertes → `ai_insight` (`suggestions_cluster_digest`) ; CRM Lancer | Azure Foundry |
-| [closing-vision/index.ts](closing-vision/index.ts) | Vision seau + parking → `ai_insight` ; submit PWA + batch date | Azure Foundry |
+| [closing-vision/index.ts](closing-vision/index.ts) | Vision seau + parking → `ai_insight` ; si `fail` → DM + push PWA (catalogue [`_shared/closing-vision-staff-alerts.fr.json`](_shared/closing-vision-staff-alerts.fr.json)) | Azure Foundry + Web Push |
 | [opening-vision/index.ts](opening-vision/index.ts) | Vision photo nettoyage veille → `ai_insight` (`opening_vision_nettoyage`) ; submit info-jour | Azure Foundry |
 | [`_shared/ai-prompts.ts`](_shared/ai-prompts.ts) | **Tous les prompts LLM/vision** (+ versions cache) — éditer ici | — |
 | [`_shared/foundry.ts`](_shared/foundry.ts) | Chat + vision Foundry ; env `FOUNDRY_*` (pas de LiteLLM) | Azure AI Foundry |

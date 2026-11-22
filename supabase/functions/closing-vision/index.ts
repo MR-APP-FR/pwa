@@ -24,6 +24,10 @@ import {
   insertInsight,
   sha256Hex,
 } from "../_shared/ai-insight.ts";
+import {
+  notifyClosingParkingFail,
+  notifyClosingSeauFail,
+} from "../_shared/closing-vision-staff-alerts.ts";
 
 const PHOTO_BUCKET = "telecollecte-photos";
 const SCOPE_SEAU = CLOSING_VISION_SEAU_SCOPE;
@@ -32,6 +36,7 @@ const SCOPE_PARKING = CLOSING_VISION_PARKING_SCOPE;
 type ClosingRow = {
   site_id: number;
   date: string;
+  user_id: number | null;
   photo_seau_url: string | null;
   photo_seau_source: string | null;
   photo_seau_captured_at: string | null;
@@ -43,6 +48,14 @@ type ClosingRow = {
 };
 
 type VisionVerdict = "ok" | "suspect" | "fail";
+
+type VisionCheckResult = {
+  scope: string;
+  verdict: VisionVerdict | null;
+  insightId: number | null;
+  cached: boolean;
+  error: string | null;
+};
 
 type VisionPayload = {
   verdict: VisionVerdict;
@@ -276,7 +289,7 @@ async function recordMissingSeauPhoto(
   supabase: SupabaseClient,
   row: ClosingRow,
   forceRegen: boolean,
-): Promise<unknown> {
+): Promise<VisionCheckResult> {
   const scopeKey = `${row.site_id}:${row.date}`;
   const inputHash = await sha256Hex(
     JSON.stringify({ missing: true, pv: CLOSING_VISION_SEAU_PROMPT_VERSION, site: row.site_id, date: row.date }),
@@ -334,7 +347,7 @@ async function recordMissingParkingPhoto(
   row: ClosingRow,
   forceRegen: boolean,
   reason: string,
-): Promise<unknown> {
+): Promise<VisionCheckResult> {
   const scopeKey = `${row.site_id}:${row.date}`;
   const inputHash = await sha256Hex(
     JSON.stringify({
@@ -397,9 +410,9 @@ async function processClosing(
   row: ClosingRow,
   forceRegen: boolean,
   opts: { requireParking: boolean },
-): Promise<unknown[]> {
+): Promise<VisionCheckResult[]> {
   const scopeKey = `${row.site_id}:${row.date}`;
-  const out: unknown[] = [];
+  const out: VisionCheckResult[] = [];
 
   if (row.nettoyage_fait === true) {
     if (!row.photo_seau_url) {
@@ -446,6 +459,60 @@ async function processClosing(
   }
 
   return out;
+}
+
+/** Présence carte parking déclarée le matin (`daily_info`, pas `opening_form`). */
+async function loadOpeningCarteParking(
+  supabase: SupabaseClient,
+  siteId: number,
+  dateIso: string,
+): Promise<boolean | null> {
+  const { data } = await supabase
+    .from("daily_info")
+    .select("carte_parking")
+    .eq("site_id", siteId)
+    .eq("date", dateIso)
+    .not("carte_parking", "is", null)
+    .order("submitted_at", { ascending: true })
+    .limit(1);
+  const row = data?.[0];
+  if (!row) return null;
+  if (row.carte_parking === true) return true;
+  if (row.carte_parking === false) return false;
+  return null;
+}
+
+async function notifyVisionFails(
+  supabase: SupabaseClient,
+  row: ClosingRow,
+  checks: VisionCheckResult[],
+): Promise<Record<string, string>> {
+  const alerts: Record<string, string> = {};
+  for (const check of checks) {
+    if (check.verdict !== "fail") continue;
+    if (check.scope === SCOPE_SEAU) {
+      alerts.seau = await notifyClosingSeauFail({
+        supabase,
+        siteId: Number(row.site_id),
+        dateIso: row.date,
+        userId: row.user_id,
+      });
+    } else if (check.scope === SCOPE_PARKING) {
+      const openingCarteParking = await loadOpeningCarteParking(
+        supabase,
+        Number(row.site_id),
+        row.date,
+      );
+      alerts.parking = await notifyClosingParkingFail({
+        supabase,
+        siteId: Number(row.site_id),
+        dateIso: row.date,
+        userId: row.user_id,
+        openingCarteParking,
+      });
+    }
+  }
+  return alerts;
 }
 
 Deno.serve(async (req) => {
@@ -503,7 +570,7 @@ Deno.serve(async (req) => {
   let query = supabase
     .from("closing_form")
     .select(
-      "site_id, date, photo_seau_url, photo_seau_source, photo_seau_captured_at, nettoyage_fait, photo_parking_url, photo_parking_source, photo_parking_captured_at, photo_parking_raison",
+      "site_id, date, user_id, photo_seau_url, photo_seau_source, photo_seau_captured_at, nettoyage_fait, photo_parking_url, photo_parking_source, photo_parking_captured_at, photo_parking_raison",
     )
     .eq("date", dateIso);
 
@@ -549,9 +616,12 @@ Deno.serve(async (req) => {
       skipped += 1;
       continue;
     }
+    const checks = await processClosing(supabase, row, regen, { requireParking });
+    const alerts = await notifyVisionFails(supabase, row, checks);
     results.push({
       site_id: row.site_id,
-      checks: await processClosing(supabase, row, regen, { requireParking }),
+      checks,
+      alerts,
     });
   }
 

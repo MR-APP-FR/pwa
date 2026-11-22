@@ -1,0 +1,74 @@
+{
+  "seau": {
+    "title": "Photo du seau",
+    "pushBodies": [
+      "On n’a pas pu bien vérifier le ménage. Merci.",
+      "Merci de faire une meilleure photo la prochaine fois.",
+      "Photo du seau à améliorer, merci.",
+      "On n’a pas pu contrôler le ménage. Merci.",
+      "Merci d’y faire attention la prochaine fois."
+    ],
+    "bodies": [
+      "Bonsoir {{prenom}},\nNous n’avons pas pu bien vérifier sur la photo du seau que le ménage a bien été fait.\nC’est très important pour le bureau.\nMerci d’essayer de faire une meilleure photo la prochaine fois.",
+      "Bonsoir {{prenom}},\nOn n’a pas pu contrôler le ménage avec la photo du seau d’aujourd’hui.\nMerci de faire attention la prochaine fois.",
+      "Bonsoir {{prenom}},\nLa photo du seau ne nous permet pas de bien vérifier le ménage.\nC’est important pour le bureau. Merci pour la prochaine fois.",
+      "Bonsoir {{prenom}},\nPetit message : on n’a pas pu s’assurer du ménage grâce à ta photo du seau.\nMerci d’y penser la prochaine fois.",
+      "Bonsoir {{prenom}},\nNous n’avons pas pu vérifier correctement le ménage sur la photo.\nMerci de faire une meilleure photo la prochaine fois.",
+      "Bonsoir {{prenom}},\nLe bureau n’a pas pu contrôler le ménage avec cette photo du seau.\nMerci pour une meilleure photo la prochaine fois.",
+      "Bonsoir {{prenom}},\nOn n’arrive pas à bien vérifier le ménage sur ta photo.\nC’est important pour nous. Merci d’y faire attention.",
+      "Bonsoir {{prenom}},\nJuste un rappel amical : la photo du seau ne permet pas de bien vérifier.\nMerci d’essayer mieux la prochaine fois.",
+      "Bonsoir {{prenom}},\nNous n’avons pas pu confirmer le ménage avec la photo du seau.\nMerci beaucoup pour la prochaine fois.",
+      "Bonsoir {{prenom}},\nLa photo du seau n’est pas suffisante pour vérifier le ménage.\nMerci de faire mieux la prochaine fois.",
+      "Bonsoir {{prenom}},\nOn a besoin de pouvoir vérifier le ménage sur la photo du seau.\nLà, ce n’est pas possible. Merci pour la prochaine fois.",
+      "Bonsoir {{prenom}},\nPetit message du bureau : on n’a pas pu bien vérifier le ménage aujourd’hui.\nMerci de prendre une meilleure photo du seau la prochaine fois.",
+      "Bonsoir {{prenom}},\nNous n’avons pas pu nous assurer que le ménage a bien été fait.\nMerci d’améliorer la photo du seau la prochaine fois.",
+      "Bonsoir {{prenom}},\nLa photo du seau ne nous aide pas assez pour le contrôle.\nC’est important pour le bureau. Merci !",
+      "Bonsoir {{prenom}},\nOn n’a pas pu vérifier le ménage correctement.\nMerci de faire une meilleure photo la prochaine fois.",
+      "Bonsoir {{prenom}},\nTa photo du seau ne permet pas au bureau de bien contrôler.\nMerci d’y penser la prochaine fois.",
+      "Bonsoir {{prenom}},\nNous n’avons pas pu bien vérifier le ménage.\nMerci de soigner la photo du seau la prochaine fois.",
+      "Bonsoir {{prenom}},\nLe contrôle du ménage n’a pas pu être fait avec ta photo.\nMerci pour une meilleure photo la prochaine fois.",
+      "Bonsoir {{prenom}},\nOn n’a pas pu s’assurer du ménage aujourd’hui.\nC’est très important pour le bureau. Merci d’essayer mieux la prochaine fois.",
+      "Bonsoir {{prenom}},\nPetit rappel : nous n’avons pas pu bien vérifier le ménage sur la photo du seau.\nMerci beaucoup pour la prochaine fois."
+    ]
+  },
+  "parkingPresentMorning": {
+    "title": "Carte parking",
+    "pushBodies": [
+      "Elle était là ce matin. Merci de contacter le bureau sur WhatsApp.",
+      "Carte parking : merci de prévenir le bureau sur WhatsApp.",
+      "On n’arrive plus à la vérifier. Merci de contacter le bureau sur WhatsApp."
+    ],
+    "bodies": [
+      "Bonsoir {{prenom}},\nCe matin la carte parking était présente.\nCe soir on n’arrive pas à bien la vérifier sur la photo.\nTu sais où elle est passée ? Merci de contacter le bureau sur WhatsApp.",
+      "Bonsoir {{prenom}},\nLa carte parking était bien là à l’ouverture.\nPourquoi elle n’est plus visible à la fermeture ?\nMerci de prévenir le bureau sur WhatsApp.",
+      "Bonsoir {{prenom}},\nCe matin la carte était en caisse.\nCe soir on ne la retrouve pas clairement sur la photo.\nMerci de contacter le bureau sur WhatsApp dès que tu peux.",
+      "Bonsoir {{prenom}},\nPetit message : la carte parking était présente ce matin.\nElle semble absente / pas nette à la fermeture.\nMerci d’écrire au bureau sur WhatsApp.",
+      "Bonsoir {{prenom}},\nOn a vu que la carte parking était là à l’ouverture.\nÀ la fermeture, on ne peut pas bien la vérifier.\nMerci de contacter le bureau sur WhatsApp, s’il te plaît.",
+      "Bonsoir {{prenom}},\nLa carte parking était présente ce matin.\nCe soir ce n’est plus clair.\nMerci de prévenir le bureau sur WhatsApp.",
+      "Bonsoir {{prenom}},\nCe matin : carte parking OK.\nCe soir : on n’arrive pas à bien la voir.\nMerci de contacter le bureau sur WhatsApp.",
+      "Bonsoir {{prenom}},\nTu as déclaré la carte présente à l’ouverture.\nÀ la fermeture, on ne peut pas bien la contrôler.\nMerci d’envoyer un message au bureau sur WhatsApp.",
+      "Bonsoir {{prenom}},\nLa carte était là ce matin.\nPourquoi n’est-elle plus visible ce soir ?\nMerci de contacter le bureau sur WhatsApp.",
+      "Bonsoir {{prenom}},\nPetit rappel : carte parking vue ce matin, pas claire à la fermeture.\nMerci de prévenir le bureau sur WhatsApp, ça nous aide."
+    ]
+  },
+  "parkingAbsentMorning": {
+    "title": "Carte parking",
+    "pushBodies": [
+      "Tu as eu des infos ? Merci de prévenir le bureau sur WhatsApp.",
+      "Carte parking : merci de contacter le bureau sur WhatsApp si tu as une info.",
+      "Si tu as des nouvelles, merci de prévenir le bureau sur WhatsApp."
+    ],
+    "bodies": [
+      "Bonsoir {{prenom}},\nCe matin la carte parking n’était pas là.\nAs-tu eu des infos dans la journée ?\nSi oui, merci de contacter le bureau sur WhatsApp. Merci !",
+      "Bonsoir {{prenom}},\nLa carte parking manquait à l’ouverture.\nTu as eu des nouvelles pendant la journée ?\nMerci de prévenir le bureau sur WhatsApp si tu as des infos.",
+      "Bonsoir {{prenom}},\nToujours rien côté carte parking aujourd’hui ?\nSi tu as une info, merci de contacter le bureau sur WhatsApp.",
+      "Bonsoir {{prenom}},\nCe matin la carte n’était pas en caisse.\nAs-tu appris quelque chose depuis ?\nMerci de dire au bureau sur WhatsApp, même un petit message.",
+      "Bonsoir {{prenom}},\nCarte parking absente à l’ouverture.\nSi tu as des infos dans la journée, merci de contacter le bureau sur WhatsApp. Merci.",
+      "Bonsoir {{prenom}},\nJuste pour suivre : la carte parking n’était pas là ce matin.\nTu as eu des infos ? Merci de prévenir le bureau sur WhatsApp.",
+      "Bonsoir {{prenom}},\nOn cherche encore la carte parking.\nSi tu as entendu quelque chose aujourd’hui, merci de contacter le bureau sur WhatsApp.",
+      "Bonsoir {{prenom}},\nLa carte parking manquait ce matin.\nAs-tu eu des nouvelles ?\nMerci d’écrire au bureau sur WhatsApp si tu as une info.",
+      "Bonsoir {{prenom}},\nPetit message : carte parking toujours introuvable ce matin.\nSi tu as des infos, merci de contacter le bureau sur WhatsApp. Merci beaucoup.",
+      "Bonsoir {{prenom}},\nPas de carte parking à l’ouverture.\nSi tu as appris quelque chose dans la journée, merci de prévenir le bureau sur WhatsApp."
+    ]
+  }
+}
