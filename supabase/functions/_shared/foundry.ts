@@ -43,29 +43,55 @@ export type ChatCompletionResult = {
   usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
 };
 
-async function chatCompletions(opts: {
+function extractMessageContent(message: unknown): string {
+  if (!message || typeof message !== "object") return "";
+  const m = message as {
+    content?: unknown;
+    refusal?: unknown;
+  };
+  const raw = m.content;
+  if (typeof raw === "string") return raw.trim();
+  if (Array.isArray(raw)) {
+    return raw
+      .map((part) => {
+        if (typeof part === "string") return part;
+        if (part && typeof part === "object" && "text" in part) {
+          return String((part as { text?: unknown }).text ?? "");
+        }
+        return "";
+      })
+      .join("")
+      .trim();
+  }
+  if (typeof m.refusal === "string" && m.refusal.trim()) return m.refusal.trim();
+  return "";
+}
+
+async function chatCompletionsOnce(opts: {
   job: FoundryJob;
   messages: ChatMessage[];
-  maxTokens?: number;
-  reasoningEffort?: "low" | "medium" | "high";
+  maxTokens: number;
+  reasoningEffort?: "low" | "medium" | "high" | null;
   apiVersion?: string;
-}): Promise<ChatCompletionResult> {
+}): Promise<ChatCompletionResult & { finishReason: string | null; rawSlice: string }> {
   const cfg = foundryConfig();
   if (!cfg) throw new Error("FOUNDRY_* not configured");
 
   const deployment = cfg.deployments[opts.job];
   const apiVersion = opts.apiVersion ?? DEFAULT_API_VERSION;
-  const maxTokens = opts.maxTokens ?? 1200;
   const url =
     `${cfg.endpoint}/openai/deployments/${encodeURIComponent(deployment)}` +
     `/chat/completions?api-version=${encodeURIComponent(apiVersion)}`;
 
   const body: Record<string, unknown> = {
     messages: opts.messages,
-    max_completion_tokens: maxTokens,
+    max_completion_tokens: opts.maxTokens,
   };
-  if (opts.reasoningEffort || /gpt-?5/i.test(deployment)) {
-    body.reasoning_effort = opts.reasoningEffort ?? "low";
+  // gpt-5 : reasoning peut consommer tout le budget → content vide.
+  if (opts.reasoningEffort !== null) {
+    if (opts.reasoningEffort || /gpt-?5/i.test(deployment)) {
+      body.reasoning_effort = opts.reasoningEffort ?? "low";
+    }
   }
 
   const res = await fetch(url, {
@@ -81,7 +107,10 @@ async function chatCompletions(opts: {
   if (!res.ok) throw new Error(`Foundry ${res.status}: ${raw.slice(0, 500)}`);
 
   let json: {
-    choices?: Array<{ message?: { content?: string } }>;
+    choices?: Array<{
+      message?: unknown;
+      finish_reason?: string;
+    }>;
     model?: string;
     usage?: ChatCompletionResult["usage"];
   };
@@ -90,9 +119,53 @@ async function chatCompletions(opts: {
   } catch {
     throw new Error(`Foundry invalid JSON: ${raw.slice(0, 200)}`);
   }
-  const content = json.choices?.[0]?.message?.content?.trim() ?? "";
-  if (!content) throw new Error("Foundry empty completion");
-  return { content, model: json.model ?? deployment, usage: json.usage };
+  const choice = json.choices?.[0];
+  const content = extractMessageContent(choice?.message);
+  return {
+    content,
+    model: json.model ?? deployment,
+    usage: json.usage,
+    finishReason: choice?.finish_reason ?? null,
+    rawSlice: raw.slice(0, 400),
+  };
+}
+
+async function chatCompletions(opts: {
+  job: FoundryJob;
+  messages: ChatMessage[];
+  maxTokens?: number;
+  reasoningEffort?: "low" | "medium" | "high";
+  apiVersion?: string;
+}): Promise<ChatCompletionResult> {
+  const firstMax = opts.maxTokens ?? 1200;
+  const first = await chatCompletionsOnce({
+    job: opts.job,
+    messages: opts.messages,
+    maxTokens: firstMax,
+    reasoningEffort: opts.reasoningEffort,
+    apiVersion: opts.apiVersion,
+  });
+  if (first.content) {
+    return { content: first.content, model: first.model, usage: first.usage };
+  }
+
+  // Retry : budget trop serré (reasoning GPT-5) → plus de tokens, effort minimal.
+  const retry = await chatCompletionsOnce({
+    job: opts.job,
+    messages: opts.messages,
+    maxTokens: Math.max(firstMax * 2, 2800),
+    reasoningEffort: "low",
+    apiVersion: opts.apiVersion,
+  });
+  if (retry.content) {
+    return { content: retry.content, model: retry.model, usage: retry.usage };
+  }
+
+  throw new Error(
+    `Foundry empty completion (finish=${retry.finishReason ?? first.finishReason ?? "?"}` +
+      `; usage=${JSON.stringify(retry.usage ?? first.usage ?? {})}` +
+      `; body=${retry.rawSlice || first.rawSlice})`,
+  );
 }
 
 export async function foundryChatCompletion(opts: {

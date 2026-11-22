@@ -13,6 +13,11 @@ import {
   insertInsight,
   sha256Hex,
 } from "../_shared/ai-insight.ts";
+import {
+  CA_DISPLAY_ZONE_ORDER,
+  caDisplayZoneLabel,
+  resolveCaDisplayZone,
+} from "../_shared/ca-display-zones.ts";
 
 /**
  * Brief IA CA mois → `ai_insight` (`ca_monthly_digest`).
@@ -162,7 +167,7 @@ async function loadMonthlySnapshot(
 
   const sites = (sitesRes.data ?? []) as SiteRow[];
   const groupes = (groupesRes.data ?? []) as GroupeRow[];
-  const zoneName = new Map(
+  const planningZoneName = new Map(
     groupes.map((g) => [g.id, g.name?.trim() || `Zone ${g.id}`]),
   );
 
@@ -191,9 +196,16 @@ async function loadMonthlySnapshot(
     if (!shouldIncludeSite(s.statut, total)) continue;
     const n1 = get(s.id, year - 1)?.total ?? null;
     const n1Val = n1 != null && n1 > 0 ? n1 : null;
+    const siteName = s.name?.trim() || `site ${s.id}`;
+    const planningGroup =
+      s.group_id != null ? planningZoneName.get(s.group_id) ?? null : null;
+    const zoneId = resolveCaDisplayZone({
+      siteName,
+      groupName: planningGroup,
+    });
     siteRows.push({
-      site: s.name?.trim() || `site ${s.id}`,
-      zone: s.group_id != null ? zoneName.get(s.group_id) ?? null : null,
+      site: siteName,
+      zone: caDisplayZoneLabel(zoneId),
       ca: Math.round(total),
       caN1: n1Val != null ? Math.round(n1Val) : null,
       deltaPctN1: pctDelta(total, n1Val),
@@ -233,6 +245,9 @@ async function loadMonthlySnapshot(
     cur.caN1 += r.caN1 ?? 0;
     zoneMap.set(z, cur);
   }
+  const zoneRank = new Map(
+    CA_DISPLAY_ZONE_ORDER.map((id, i) => [caDisplayZoneLabel(id), i]),
+  );
   const zones = [...zoneMap.values()]
     .map((z) => ({
       zone: z.zone,
@@ -240,7 +255,12 @@ async function loadMonthlySnapshot(
       caN1: z.caN1 > 0 ? Math.round(z.caN1) : null,
       deltaPctN1: pctDelta(z.ca, z.caN1 > 0 ? z.caN1 : null),
     }))
-    .sort((a, b) => b.ca - a.ca);
+    .sort((a, b) => {
+      const ra = zoneRank.get(a.zone) ?? 99;
+      const rb = zoneRank.get(b.zone) ?? 99;
+      if (ra !== rb) return ra - rb;
+      return b.ca - a.ca;
+    });
 
   const monthKey = `${year}-${String(month).padStart(2, "0")}`;
   return {
@@ -515,7 +535,8 @@ Deno.serve(async (req) => {
       .select("id, content, model, status")
       .eq("scope", CA_MONTHLY_DIGEST_SCOPE)
       .eq("scope_key", monthKey)
-      .in("status", ["ready", "error"])
+      .eq("prompt_version", CA_MONTHLY_PROMPT_VERSION)
+      .eq("status", "ready")
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();

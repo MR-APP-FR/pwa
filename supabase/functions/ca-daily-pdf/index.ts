@@ -379,7 +379,7 @@ async function buildDigest(
           content: caDailyDigestUser(label, snapshot.dateIso, JSON.stringify(snapshot)),
         },
       ],
-      maxTokens: 1400,
+      maxTokens: 2200,
       reasoningEffort: "low",
     });
     try {
@@ -505,14 +505,16 @@ Deno.serve(async (req) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  // ensure : si un insight ready/error existe déjà pour la date → no-op LLM
+  // ensure : no-op seulement si insight **ready** à la prompt_version courante
+  // (ignore error / anciennes versions → regen LLM).
   if (ensure && !regen) {
     const { data: existingInsight } = await supabase
       .from("ai_insight")
       .select("id, content, model, status")
       .eq("scope", CA_DAILY_DIGEST_SCOPE)
       .eq("scope_key", dateIso)
-      .in("status", ["ready", "error"])
+      .eq("prompt_version", CA_DAILY_PROMPT_VERSION)
+      .eq("status", "ready")
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
