@@ -5,9 +5,13 @@
 import { assertEquals, assertMatch } from "jsr:@std/assert@1";
 import { __test, firstNameFromStaff } from "./closing-vision-staff-alerts.ts";
 
-Deno.test("seau catalog has 20 bodies", () => {
-  assertEquals(__test.SEAU.bodies.length, 20);
-  assertEquals(__test.SEAU.pushBodies.length, 5);
+Deno.test("seau catalog has 21 bodies (incl. wording Kevin)", () => {
+  assertEquals(__test.SEAU.bodies.length, 21);
+  assertEquals(__test.SEAU.pushBodies.length, 6);
+  assertEquals(
+    __test.SEAU.bodies[0]!.includes("seau d’eau sale"),
+    true,
+  );
 });
 
 Deno.test("parking catalogs have 10 bodies each", () => {

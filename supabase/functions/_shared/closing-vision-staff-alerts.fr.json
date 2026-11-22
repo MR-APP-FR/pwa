@@ -2,6 +2,7 @@
   "seau": {
     "title": "Photo du seau",
     "pushBodies": [
+      "Photo seau d’eau sale manquante. Y a-t-il eu un souci ?",
       "On n’a pas pu bien vérifier le ménage. Merci.",
       "Merci de faire une meilleure photo la prochaine fois.",
       "Photo du seau à améliorer, merci.",
@@ -9,6 +10,7 @@
       "Merci d’y faire attention la prochaine fois."
     ],
     "bodies": [
+      "Bonsoir {{prenom}},\nLe nettoyage est important. Pensez à envoyer une photo de votre seau d’eau sale après chaque nettoyage, pour en garder une preuve.\nNous n’avons pas reçu la photo cette fois-ci.\nY a-t-il eu un souci ?",
       "Bonsoir {{prenom}},\nNous n’avons pas pu bien vérifier sur la photo du seau que le ménage a bien été fait.\nC’est très important pour le bureau.\nMerci d’essayer de faire une meilleure photo la prochaine fois.",
       "Bonsoir {{prenom}},\nOn n’a pas pu contrôler le ménage avec la photo du seau d’aujourd’hui.\nMerci de faire attention la prochaine fois.",
       "Bonsoir {{prenom}},\nLa photo du seau ne nous permet pas de bien vérifier le ménage.\nC’est important pour le bureau. Merci pour la prochaine fois.",
