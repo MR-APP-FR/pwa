@@ -911,6 +911,28 @@ function ClosingContent() {
             </div>
           )}
           <div className="card-surface space-y-4 px-4 py-4">
+            <FormSection
+              title={t('forms.closing.sectionRemarque')}
+              optional
+              optionalLabel={t('forms.common.optional')}
+            >
+              <textarea
+                placeholder={isLocked ? undefined : t('forms.closing.observationsPlaceholder')}
+                value={form.observations}
+                readOnly={isLocked}
+                onChange={(e) => setForm((f) => ({ ...f, observations: e.target.value }))}
+                rows={2}
+                className="min-h-[72px] w-full resize-none rounded-xl border px-3 py-3 text-base"
+                style={{
+                  color: colors.TEXT_PRIMARY,
+                  borderColor: colors.BORDER,
+                  backgroundColor: isLocked ? colors.BG_PRIMARY : colors.BG_SECONDARY,
+                  borderRadius: RADIUS.sm,
+                  opacity: isLocked ? 0.92 : 1,
+                }}
+              />
+            </FormSection>
+
             {EARLY_SECTIONS.map(renderNumericSection)}
 
             <FormSection title={t('forms.closing.sectionPannes')}>
@@ -1044,11 +1066,7 @@ function ClosingContent() {
               />
             </FormSection>
 
-            <FormSection
-              title={t('forms.closing.sectionNotes')}
-              optional
-              optionalLabel={t('forms.common.optional')}
-            >
+            <FormSection title={t('forms.closing.sectionNotes')}>
               <ConditionalQuestion
                 label={t('forms.closing.nettoyageFait')}
                 value={nettoyageFait}
@@ -1099,22 +1117,6 @@ function ClosingContent() {
                     required
                   />
                 ))}
-
-              <textarea
-                placeholder={isLocked ? undefined : t('forms.closing.observationsPlaceholder')}
-                value={form.observations}
-                readOnly={isLocked}
-                onChange={(e) => setForm((f) => ({ ...f, observations: e.target.value }))}
-                rows={2}
-                className="min-h-[72px] w-full resize-none rounded-xl border px-3 py-3 text-base"
-                style={{
-                  color: colors.TEXT_PRIMARY,
-                  borderColor: colors.BORDER,
-                  backgroundColor: isLocked ? colors.BG_PRIMARY : colors.BG_SECONDARY,
-                  borderRadius: RADIUS.sm,
-                  opacity: isLocked ? 0.92 : 1,
-                }}
-              />
 
               {isLocked ? (
                 <LockedPhotoThumb
