@@ -30,7 +30,7 @@ Les crons **Vercel** du CRM sont **désactivés** (`admin-desktop-app/vercel.jso
 | `opening-late-every-15m` | `*/15 * * * *` | toutes les 15 min | Edge Function `opening-late` |
 | `availability-reminder-utc8` | `0 8 * * 2` | mardi 10:00 | Edge Function `availability-reminder` (message + push teneurs sans dispos N+1) |
 | `availability-reminder-utc9` | `0 9 * * 2` | mardi 11:00 été / 10:00 hiver | Idem (2e passage DST ; gate Paris hour = 10) |
-| `staff-pool-score-utc7` | `0 7 * * 1` | lundi 09:00 | SQL `internal.compute_staff_pool_scores()` — catégories staff + prune sites / inactifs |
+| `staff-pool-score-utc7` | `0 7 * * 1` | lundi 09:00 | SQL `internal.compute_staff_pool_scores()` — catégories staff + soft-hide inactifs ; sites accessibles : purge manèges hors `actif` seulement (plus de prune 122 j) |
 | `staff-pool-score-utc8` | `0 8 * * 1` | lundi 10:00 | Idem (2e passage DST ; fenêtre Paris 8–10) |
 
 `internal.invoke_edge(name)` : `pg_net` POST vers  

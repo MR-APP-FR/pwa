@@ -239,7 +239,6 @@ function ClosingContent() {
 
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [parkingPhoto, setParkingPhoto] = useState<CapturedPhoto | null>(null);
-  const [parkingPhotoRaison, setParkingPhotoRaison] = useState('');
   const [nettoyageFait, setNettoyageFait] = useState<boolean | null>(null);
   const [nettoyageRaison, setNettoyageRaison] = useState('');
   const [seauPhoto, setSeauPhoto] = useState<CapturedPhoto | null>(null);
@@ -255,7 +254,6 @@ function ClosingContent() {
     | null
   >(null);
   const [envelopeConfirmed, setEnvelopeConfirmed] = useState(false);
-  const [forceReason, setForceReason] = useState('');
   const [forceModalOpen, setForceModalOpen] = useState(false);
   const [forceReasonEmpty, setForceReasonEmpty] = useState(false);
   const [geoFix, setGeoFix] = useState<GeoFix | null>(null);
@@ -274,7 +272,11 @@ function ClosingContent() {
     (form.frais ?? 0);
   const enveloppeCb = form.carteBleue ?? 0;
   const enveloppeAnomaly = enveloppeEspeces < 0;
-  const fraisNeedsReason = (form.frais ?? 0) > 0 && form.fraisRaison.trim().length === 0;
+  const remarqueTrim = form.observations.trim();
+  const remarqueMissing = remarqueTrim.length === 0;
+  // Une seule case libre (Remarque en tête) : frais / parking / nettoyage / forçage
+  // y puisent — plus de sous-champs « raison ».
+  const fraisNeedsRemarque = (form.frais ?? 0) > 0 && remarqueMissing;
 
   useEffect(() => {
     if (!existingClosing || hydratedRef.current) return;
@@ -307,7 +309,6 @@ function ClosingContent() {
     );
     setNettoyageFait(existingClosing.nettoyage_fait);
     setNettoyageRaison(existingClosing.nettoyage_raison ?? '');
-    setParkingPhotoRaison(existingClosing.photo_parking_raison ?? '');
     setEnvelopeConfirmed(true);
   }, [existingClosing, missionId]);
 
@@ -379,16 +380,18 @@ function ClosingContent() {
           ? 'forms.closing.forceReasonHintGeoTimeout'
           : 'forms.closing.forceReasonHintGeo'
       : 'forms.closing.forceReasonHintEarly';
-  const forceModalPlaceholderKey = isFar
-    ? 'forms.closing.forceReasonPlaceholderFar'
-    : forceCheck.geoFailed
-      ? geoDenied
-        ? 'forms.closing.forceReasonPlaceholderGeoDenied'
-        : 'forms.closing.forceReasonPlaceholderGeo'
-      : 'forms.closing.forceReasonPlaceholderEarly';
-
   const parkingSatisfied =
-    !showParkingPhoto || parkingPhoto !== null || parkingPhotoRaison.trim().length > 0;
+    !showParkingPhoto || parkingPhoto !== null || !remarqueMissing;
+  const nettoyageSatisfied =
+    nettoyageFait === null
+      ? false
+      : nettoyageFait === true
+        ? seauPhoto !== null
+        : !remarqueMissing;
+  const remarqueRequired =
+    fraisNeedsRemarque ||
+    (showParkingPhoto && parkingPhoto === null) ||
+    nettoyageFait === false;
 
   const formValid =
     form.recetteTotale !== null &&
@@ -397,8 +400,8 @@ function ClosingContent() {
     parkingSatisfied &&
     (!showConfiserie || form.confiserie !== null) &&
     nettoyageFait !== null &&
-    (nettoyageFait === true ? seauPhoto !== null : nettoyageRaison.trim().length > 0) &&
-    !fraisNeedsReason &&
+    nettoyageSatisfied &&
+    !fraisNeedsRemarque &&
     envelopeConfirmed;
 
   const missingFieldLabels = useMemo(() => {
@@ -415,12 +418,10 @@ function ClosingContent() {
       items.push(t('forms.closing.nettoyageFait'));
     } else if (nettoyageFait === true && seauPhoto === null) {
       items.push(t('forms.closing.photoSeau'));
-    } else if (nettoyageFait === false && nettoyageRaison.trim().length === 0) {
-      items.push(
-        t('forms.common.missingNoJustification', { field: t('forms.closing.nettoyageFait') }),
-      );
+    } else if (nettoyageFait === false && remarqueMissing) {
+      items.push(t('forms.closing.sectionRemarque'));
     }
-    if (fraisNeedsReason) items.push(t('forms.closing.fraisRaison'));
+    if (fraisNeedsRemarque) items.push(t('forms.closing.sectionRemarque'));
     if (!envelopeConfirmed) items.push(t('forms.closing.envelopeCheckbox'));
     return items;
   }, [
@@ -433,8 +434,8 @@ function ClosingContent() {
     showConfiserie,
     nettoyageFait,
     seauPhoto,
-    nettoyageRaison,
-    fraisNeedsReason,
+    remarqueMissing,
+    fraisNeedsRemarque,
     envelopeConfirmed,
     t,
   ]);
@@ -475,40 +476,10 @@ function ClosingContent() {
                 helpText={helpKey ? t(helpKey) : undefined}
                 readOnly={isLocked}
               />
-              {key === 'frais' && (form.frais ?? 0) > 0 ? (
-                <div className="space-y-1.5">
-                  <label
-                    className="text-sm font-semibold"
-                    style={{ color: colors.TEXT_PRIMARY }}
-                  >
-                    {t('forms.closing.fraisRaison')}
-                    {!isLocked && (
-                      <span className="ml-0.5" style={{ color: colors.DANGER }} aria-hidden>
-                        *
-                      </span>
-                    )}
-                  </label>
-                  <input
-                    type="text"
-                    value={form.fraisRaison}
-                    readOnly={isLocked}
-                    onChange={(e) => {
-                      setForm((f) => ({ ...f, fraisRaison: e.target.value }));
-                      setEnvelopeConfirmed(false);
-                    }}
-                    placeholder={isLocked ? undefined : t('forms.closing.fraisRaisonPlaceholder')}
-                    className="min-h-[48px] w-full rounded-xl border px-3 py-3 text-base"
-                    style={{
-                      color: colors.TEXT_PRIMARY,
-                      borderColor: fraisNeedsReason ? colors.DANGER : colors.BORDER,
-                      backgroundColor: isLocked ? colors.BG_PRIMARY : colors.BG_SECONDARY,
-                      borderRadius: RADIUS.sm,
-                      opacity: isLocked ? 0.92 : 1,
-                    }}
-                    aria-required={!isLocked}
-                    aria-invalid={fraisNeedsReason}
-                  />
-                </div>
+              {key === 'frais' && (form.frais ?? 0) > 0 && !isLocked ? (
+                <p className="text-xs" style={{ color: colors.TEXT_SECONDARY }}>
+                  {t('forms.closing.fraisRaisonViaRemarque')}
+                </p>
               ) : null}
             </div>
           ))}
@@ -569,8 +540,8 @@ function ClosingContent() {
       setSubmitError(t('forms.closing.errorPhoto'));
       return false;
     }
-    if (showParkingPhoto && !parkingPhoto) {
-      setFieldError('parkingPhoto');
+    if (showParkingPhoto && !parkingPhoto && remarqueMissing) {
+      setFieldError('observations');
       setSubmitError(t('forms.closing.errorParkingPhoto'));
       return false;
     }
@@ -584,12 +555,13 @@ function ClosingContent() {
       setSubmitError(t('forms.closing.errorPhotoSeau'));
       return false;
     }
-    if (nettoyageFait === false && nettoyageRaison.trim().length === 0) {
-      setFieldError('nettoyageRaison');
+    if (nettoyageFait === false && remarqueMissing) {
+      setFieldError('observations');
       setSubmitError(t('forms.closing.errorNettoyageRaison'));
       return false;
     }
-    if (fraisNeedsReason) {
+    if (fraisNeedsRemarque) {
+      setFieldError('observations');
       setSubmitError(t('forms.closing.errorFraisRaison'));
       return false;
     }
@@ -625,9 +597,10 @@ function ClosingContent() {
   }
 
   function handleForceConfirm() {
-    const reason = forceReason.trim();
+    const reason = remarqueTrim;
     if (reason.length === 0) {
       setForceReasonEmpty(true);
+      setFieldError('observations');
       return;
     }
     setForceReasonEmpty(false);
@@ -636,10 +609,10 @@ function ClosingContent() {
 
   function startClosingSubmit(reason: string | null) {
     if (!mission || !photoFile || !form.telecollectePhotoSource) return;
-    if (showParkingPhoto && !parkingPhoto) return;
+    if (showParkingPhoto && !parkingPhoto && remarqueMissing) return;
     if (nettoyageFait === null) return;
     if (nettoyageFait === true && !seauPhoto) return;
-    if (nettoyageFait === false && nettoyageRaison.trim().length === 0) return;
+    if (nettoyageFait === false && remarqueMissing) return;
 
     const date = `${mission.year}-${pad2(mission.month)}-${pad2(mission.day)}`;
     const hasPannes = selectedSujetIds.length > 0 || pannesAutre.trim().length > 0;
@@ -691,7 +664,10 @@ function ClosingContent() {
           const value = form[key];
           fd.set(dataKey, value === null || value === undefined ? '' : String(value));
         }
-        fd.set('fraisRaison', form.fraisRaison.trim());
+        fd.set(
+          'fraisRaison',
+          (form.frais ?? 0) > 0 ? remarqueTrim : form.fraisRaison.trim(),
+        );
         fd.set('observations', form.observations);
         fd.set('avisGoogleCount', form.avisGoogleCount === null ? '' : String(form.avisGoogleCount));
         fd.set('checklist', JSON.stringify(checklist));
@@ -705,8 +681,8 @@ function ClosingContent() {
           fd.set('parkingPhotoSource', parkingPhoto.source);
           fd.set('parkingPhotoCapturedAtMs', String(parkingPhoto.capturedAtMs));
         }
-        if (showParkingPhoto && parkingPhotoRaison.trim()) {
-          fd.set('parkingPhotoRaison', parkingPhotoRaison.trim());
+        if (showParkingPhoto && !parkingPhoto && remarqueTrim) {
+          fd.set('parkingPhotoRaison', remarqueTrim);
         }
         fd.set('nettoyageFait', nettoyageFait ? '1' : '0');
         if (nettoyageFait === true && seauPhoto) {
@@ -715,7 +691,7 @@ function ClosingContent() {
           fd.set('seauPhotoCapturedAtMs', String(seauPhoto.capturedAtMs));
         }
         if (nettoyageFait === false) {
-          fd.set('nettoyageRaison', nettoyageRaison.trim());
+          fd.set('nettoyageRaison', remarqueTrim);
         }
         if (clientLat != null) fd.set('clientLat', String(clientLat));
         if (clientLng != null) fd.set('clientLng', String(clientLng));
@@ -913,23 +889,37 @@ function ClosingContent() {
           <div className="card-surface space-y-4 px-4 py-4">
             <FormSection
               title={t('forms.closing.sectionRemarque')}
-              optional
+              optional={!remarqueRequired}
               optionalLabel={t('forms.common.optional')}
             >
               <textarea
                 placeholder={isLocked ? undefined : t('forms.closing.observationsPlaceholder')}
                 value={form.observations}
                 readOnly={isLocked}
-                onChange={(e) => setForm((f) => ({ ...f, observations: e.target.value }))}
+                onChange={(e) => {
+                  setForm((f) => ({ ...f, observations: e.target.value }));
+                  if (e.target.value.trim()) {
+                    if (fieldError === 'observations') setFieldError(null);
+                    setForceReasonEmpty(false);
+                  }
+                }}
                 rows={2}
                 className="min-h-[72px] w-full resize-none rounded-xl border px-3 py-3 text-base"
                 style={{
                   color: colors.TEXT_PRIMARY,
-                  borderColor: colors.BORDER,
+                  borderColor:
+                    fieldError === 'observations' ||
+                    (remarqueRequired && remarqueMissing)
+                      ? colors.DANGER
+                      : colors.BORDER,
                   backgroundColor: isLocked ? colors.BG_PRIMARY : colors.BG_SECONDARY,
                   borderRadius: RADIUS.sm,
                   opacity: isLocked ? 0.92 : 1,
                 }}
+                aria-required={remarqueRequired && !isLocked}
+                aria-invalid={
+                  fieldError === 'observations' || (remarqueRequired && remarqueMissing)
+                }
               />
             </FormSection>
 
@@ -1014,36 +1004,16 @@ function ClosingContent() {
                       value={parkingPhoto}
                       onChange={(photo) => {
                         setParkingPhoto(photo);
-                        if (photo) setParkingPhotoRaison('');
-                        if (fieldError === 'parkingPhoto') setFieldError(null);
+                        if (fieldError === 'parkingPhoto' || fieldError === 'observations') {
+                          setFieldError(null);
+                        }
                       }}
-                      required={parkingPhotoRaison.trim().length === 0}
+                      required={remarqueMissing}
                     />
                     {!parkingPhoto && (
-                      <div className="space-y-1.5">
-                        <label
-                          className="text-sm font-semibold"
-                          style={{ color: colors.TEXT_PRIMARY }}
-                        >
-                          {t('forms.closing.parkingPhotoReason')}
-                        </label>
-                        <textarea
-                          value={parkingPhotoRaison}
-                          onChange={(e) => {
-                            setParkingPhotoRaison(e.target.value);
-                            if (fieldError === 'parkingPhoto') setFieldError(null);
-                          }}
-                          rows={2}
-                          placeholder={t('forms.closing.parkingPhotoReasonPlaceholder')}
-                          className="w-full rounded-lg border px-3 py-2 text-sm"
-                          style={{
-                            borderColor:
-                              fieldError === 'parkingPhoto' ? colors.DANGER : colors.BORDER,
-                            color: colors.TEXT_PRIMARY,
-                            backgroundColor: colors.SETTINGS_SECTION_BG,
-                          }}
-                        />
-                      </div>
+                      <p className="text-xs" style={{ color: colors.TEXT_SECONDARY }}>
+                        {t('forms.closing.parkingPhotoReasonViaRemarque')}
+                      </p>
                     )}
                     {fieldError === 'parkingPhoto' && (
                       <p className="text-sm font-medium" style={{ color: colors.DANGER }}>
@@ -1072,15 +1042,12 @@ function ClosingContent() {
                 value={nettoyageFait}
                 onChange={(v) => {
                   setNettoyageFait(v);
-                  if (v) {
-                    setNettoyageRaison('');
-                  } else {
-                    setSeauPhoto(null);
-                  }
+                  if (!v) setSeauPhoto(null);
                   if (
                     fieldError === 'nettoyageFait' ||
                     fieldError === 'nettoyageRaison' ||
-                    fieldError === 'seauPhoto'
+                    fieldError === 'seauPhoto' ||
+                    fieldError === 'observations'
                   ) {
                     setFieldError(null);
                   }
@@ -1089,15 +1056,18 @@ function ClosingContent() {
                 noLabel={t('forms.opening.fondDeCaisseNo')}
                 required
                 error={fieldError === 'nettoyageFait'}
-                noJustification={nettoyageRaison}
-                onNoJustificationChange={(v) => {
-                  setNettoyageRaison(v);
-                  if (fieldError === 'nettoyageRaison') setFieldError(null);
-                }}
-                noJustificationPlaceholder={t('forms.common.noJustificationPlaceholder')}
-                noJustificationError={fieldError === 'nettoyageRaison'}
                 disabled={isLocked}
               />
+              {nettoyageFait === false && !isLocked && (
+                <p className="text-xs" style={{ color: colors.TEXT_SECONDARY }}>
+                  {t('forms.closing.nettoyageRaisonViaRemarque')}
+                </p>
+              )}
+              {isLocked && nettoyageFait === false && nettoyageRaison.trim() && (
+                <p className="text-sm" style={{ color: colors.TEXT_SECONDARY }}>
+                  {nettoyageRaison}
+                </p>
+              )}
               {nettoyageFait === true &&
                 (isLocked ? (
                   <LockedPhotoThumb
@@ -1304,24 +1274,11 @@ function ClosingContent() {
               : String(GEO_CLOSE_MAX_METERS),
         })}
       </p>
-      <textarea
-        autoFocus
-        placeholder={t(forceModalPlaceholderKey, { time: closingDeadlineLabel })}
-        value={forceReason}
-        onChange={(e) => {
-          setForceReason(e.target.value);
-          if (e.target.value.trim()) setForceReasonEmpty(false);
-        }}
-        maxLength={500}
-        rows={4}
-        className="min-h-[96px] w-full resize-none rounded-xl border px-3 py-3 text-base"
-        style={{
-          color: colors.TEXT_PRIMARY,
-          borderColor: forceReasonEmpty ? colors.DANGER : colors.BORDER,
-          backgroundColor: colors.BG_PRIMARY,
-          borderRadius: RADIUS.sm,
-        }}
-      />
+      <p className="mb-3 text-sm" style={{ color: colors.TEXT_PRIMARY }}>
+        {remarqueTrim
+          ? t('forms.closing.forceReasonUsesRemarque')
+          : t('forms.closing.forceReasonNeedRemarque')}
+      </p>
       {forceReasonEmpty && (
         <p className="mt-2 text-sm font-semibold" style={{ color: colors.DANGER }} role="alert">
           {t('forms.closing.forceReasonError')}
@@ -1334,7 +1291,7 @@ function ClosingContent() {
       )}
       <PrimaryButton
         onClick={handleForceConfirm}
-        disabled={pending || forceReason.trim().length === 0}
+        disabled={pending || remarqueMissing}
         className="mt-4 w-full py-3.5 text-base"
         style={{ backgroundColor: colors.DANGER }}
       >

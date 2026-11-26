@@ -2,7 +2,7 @@
 
 ## Métier
 
-Fin de journée : chiffres caisse, checklist, photo télécollecte, enveloppe, GPS ancré sur l’ouverture. Ordre UI : **Remarques** (une seule case, en tête) → **Rémunération** (recette / CB / confiserie si site / enfants / payes / frais) → **Points caisse** → **Tickets** → … → **Nettoyage & photo** (seau + télécollecte). Nettoyage : `nettoyage_fait` + photo seau (`photo_seau_*`) si oui, sinon `nettoyage_raison`. Frais divers (`frais` + `frais_raison` si > 0) déduits du calcul enveloppe. Fermeture forcée (loin du site, GPS KO, ou avant l’heure de fermeture effective Paris) exige une raison et alerte le canal Bureau ; l’UI PWA affiche **chaque** motif actif (bannières), pas un seul. Heure effective = `site_day_hours.ferme` du jour sinon `heures_semaine.ferme`.
+Fin de journée : chiffres caisse, checklist, photo télécollecte, enveloppe, GPS ancré sur l’ouverture. Ordre UI : **Remarques** (seule case libre-texte, en tête) → **Rémunération** (recette / CB / confiserie si site / enfants / payes / frais) → **Points caisse** → **Tickets** → … → **Nettoyage & photo** (seau + télécollecte). Pas de sous-champs « raison » : frais > 0, parking sans photo, nettoyage = non, et forçage réutilisent `observations` (copié en `frais_raison` / `photo_parking_raison` / `nettoyage_raison` / `force_reason` à la soumission). Nettoyage : `nettoyage_fait` + photo seau si oui. Frais déduits du calcul enveloppe. Fermeture forcée alerte Bureau ; bannières PWA pour **chaque** motif actif. Heure effective = `site_day_hours.ferme` du jour sinon `heures_semaine.ferme`.
 
 ## Écran
 
@@ -18,13 +18,13 @@ Fin de journée : chiffres caisse, checklist, photo télécollecte, enveloppe, G
 | Prefill lock | [useExistingClosingForm](../../hooks/api/useExistingClosingForm.ts) ; hydrate une fois |
 | Table | `closing_form` — upsert `onConflict: site_id,date` |
 | Enveloppe | `recette − CB − payes − frais` (null → 0) ; confirmation UI avant Valider |
-| Frais | `frais` numeric + `frais_raison` text (obligatoire si frais > 0) |
-| Nettoyage | `nettoyage_fait`, `photo_seau_url` / `photo_seau_source` / `photo_seau_captured_at`, `nettoyage_raison` |
+| Frais | `frais` numeric + `frais_raison` (= Remarque si frais > 0) |
+| Nettoyage | `nettoyage_fait`, `photo_seau_*` si oui ; `nettoyage_raison` (= Remarque) si non |
 | Geo | [../../lib/geo.ts](../../lib/geo.ts) `evaluateClosingForce` ; fix via [../../lib/geolocation.ts](../../lib/geolocation.ts) → `client_lat/lng` + `client_accuracy_m` (`coords.accuracy`) ou `client_geo_error` (`denied`/`timeout`/`unavailable`/`unsupported`) |
-| Forçage UX | Modale raison : titres / hints / placeholders distincts trop tôt / trop loin / GPS KO / permission refusée (i18n `forceReason*`) |
+| Forçage UX | Modale confirme ; motif = Remarque en tête (pas de 2ᵉ textarea) ; titres / hints distincts (i18n `forceReason*`) |
 | Deadline | [../../lib/parisTime.ts](../../lib/parisTime.ts) `getExpectedClosingDeadline` (`ferme`) |
 | Photo | Storage `telecollecte-photos` — path en DB (`photo_url`, `photo_parking_url`, `photo_seau_url`) |
-| Parking | Si `site_infos.carte_parking` : photo carte **ou** `photo_parking_raison` |
+| Parking | Si `site_infos.carte_parking` : photo carte **ou** Remarque → `photo_parking_raison` |
 | Confiserie | Si `site_infos.stand_confiserie` : champ `closing_form.confiserie` → sync `data.confiserie` |
 | Partenaire | `partner_user_id` depuis `planning.double_id` |
 | Trigger aval | `sync_closing_form_to_data` → table `data` (CA + confiserie CRM) |
