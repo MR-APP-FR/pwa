@@ -52,6 +52,8 @@ function EditSitesModal({
   const backdropRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
 
+  // Hydrate une seule fois à l’ouverture — pas à chaque nouvelle ref de initialSelectedIds
+  // (évite d’écraser les coches en cours si le parent re-render).
   useEffect(() => {
     if (isOpen) {
       setSelectedIds(initialSelectedIds);
@@ -61,7 +63,8 @@ function EditSitesModal({
     } else {
       setIsVisible(false);
     }
-  }, [isOpen, initialSelectedIds]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only re-seed when opening
+  }, [isOpen]);
 
   const handleClose = () => {
     setIsVisible(false);

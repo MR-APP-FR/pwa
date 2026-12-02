@@ -33,8 +33,13 @@ Uploads CNI/avatar : path en colonne, bucket privé (lecture CRM admin). Fiches 
 - CRM [payslips](../../../admin-desktop-app/components/crm/payslips/) : upload admin des PDF.
 - Admin CRM sur PWA : [AdminViewPanel](../../components/auth/AdminViewPanel.tsx) + Edge `admin-pwa-view` — voir [auth/AGENTS.md](../../lib/auth/AGENTS.md).
 
+## Sites préférés (modale)
+
+`EditSitesModal` : toggles via updater fonctionnel ; hydrate **à l’ouverture** (`isOpen`) seulement — pas à chaque nouvelle ref de `initialSelectedIds` (sinon écrase les coches en cours). Save dédiée `updatePreferredSites` (DELETE+INSERT own) — OK car la modale ne sauve que les sites.
+
 ## Ne pas casser
 
 - Employé ne modifie que sa fiche (pas `public.user` métier sauf mot de passe Auth).
 - Après changement MDP : RPC `mark_password_changed` / clear `must_change_password`.
 - Types champs sensibles alignés CRM (RGPD — ne pas exposer en plus).
+
