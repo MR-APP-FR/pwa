@@ -71,6 +71,10 @@ Secrets Edge (dashboard Supabase, pas git) : `SUPABASE_URL`, `SUPABASE_SERVICE_R
 | `closing-vision` | Après submit fermeture (ou batch) : vision seau + parking → `ai_insight` ; si `fail` → DM + push PWA (variantes FR, idempotent site × jour) | Azure AI Foundry (`FOUNDRY_*`) + Web Push (`staff-push`) |
 | `opening-vision` | Après submit info-jour (nettoyage veille = Non) : vision photo → `ai_insight` | Azure AI Foundry (`FOUNDRY_*`) |
 
+## Realtime
+
+`public.availability` est dans la publication `supabase_realtime` (`REPLICA IDENTITY FULL`). Le planning CRM s’abonne aux insert / update / delete de la semaine affichée. Migration `20261217140000_gre_availability_realtime.sql`.
+
 ## Déclenché par un humain (pas un cron)
 
 | Action | Où | Effet |

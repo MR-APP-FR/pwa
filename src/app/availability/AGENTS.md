@@ -23,7 +23,7 @@ Chaque employé déclare ses dispos pour la **semaine prochaine** (créneaux par
 
 ## Transverse
 
-- CRM planning : grille dispos semaine.
+- CRM planning : grille dispos semaine, **live** (Realtime `availability` — pas de refresh page).
 - Table suivi envois : `week_staff_dispatch` (CRM écrit).
 
 ## Ne pas casser
