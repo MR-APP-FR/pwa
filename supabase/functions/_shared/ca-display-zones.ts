@@ -12,9 +12,9 @@ export const CA_DISPLAY_ZONE_ORDER: readonly CaDisplayZoneId[] = [
 ] as const;
 
 export const CA_DISPLAY_ZONE_LABELS: Record<CaDisplayZoneId, string> = {
-  cc_paris: "Centres commerciaux Paris",
+  cc_paris: "Paris",
   parcs_jardins: "Parcs et jardins",
-  province: "Centres commerciaux Province",
+  province: "Province",
 };
 
 const PARCS_JARDINS_NAMES = [

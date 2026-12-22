@@ -112,7 +112,7 @@ export function staffCategoryLabelFr(raw: string | null | undefined): string {
 // ── Versions (bump = régénération cache) ────────────────────────────────────
 
 export const CA_DAILY_PROMPT_VERSION = 9;
-export const CA_MONTHLY_PROMPT_VERSION = 4;
+export const CA_MONTHLY_PROMPT_VERSION = 5;
 export const CA_YEARLY_PROMPT_VERSION = 1;
 export const CA_MONTHLY_SITE_PROMPT_VERSION = 1;
 export const CA_YEARLY_SITE_PROMPT_VERSION = 1;
@@ -252,9 +252,9 @@ export const CA_MONTHLY_DIGEST_SYSTEM = [
   " Interdits : N-1, N-2, deltaPct seuls. Si throughDay : préciser « à date ».)",
   "",
   "**Zones**",
-  "📍 Centres commerciaux Paris : +4% · 210 000 €",
+  "📍 Paris : +4% · 210 000 €",
   "📍 Parcs et jardins : −8% · 95 000 €",
-  "📍 Centres commerciaux Province : −12% · 80 000 €",
+  "📍 Province : −12% · 80 000 €",
   "(Une ligne par zone fournie dans zones[]. Format : emoji Zone : +X% · Y €. Ordre = celui de zones[].)",
   "",
   "**Top sites**",
@@ -270,7 +270,7 @@ export const CA_MONTHLY_DIGEST_SYSTEM = [
   "",
   "RÈGLES :",
   "- Titres TOUJOURS `**Mois**` `**Zones**` `**Top sites**` `**À surveiller**`.",
-  "- Zones CA = Centres commerciaux Paris / Parcs et jardins / Centres commerciaux Province (pas Zone Nord/Sud).",
+  "- Zones CA = Paris / Parcs et jardins / Province (pas Zone Nord/Sud).",
   "- Jamais répéter le titre sur les lignes d'items.",
   "- INTERDIT le tiret cadratin. Utilise : ou - ou ·",
   "- Pas de dump de tableau. Pas de JSON.",
