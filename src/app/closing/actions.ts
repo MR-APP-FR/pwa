@@ -14,8 +14,8 @@ import { getDevOverrideNow } from '../../lib/dev/dateOverrideServer';
 /**
  * Submit fermeture : upload photo télécollecte puis upsert `closing_form`.
  * `user_id` dérivé de la session, jamais du client.
- * Distance / horaire recalculés côté serveur : une fermeture loin de
- * l'ouverture ou avant `ferme` n'est acceptée qu'avec une raison,
+ * Distance / horaire recalculés côté serveur : une fermeture loin du
+ * GPS habituel du manège ou avant `ferme` n'est acceptée qu'avec une raison,
  * et alerte le canal bureau.
  */
 
@@ -36,6 +36,12 @@ function optionalCoord(formData: FormData, key: string, min: number, max: number
   const n = nullableNumber(formData, key);
   if (n === null) return null;
   if (n < min || n > max) return null;
+  return n;
+}
+
+function optionalCoordFromDb(value: unknown, min: number, max: number): number | null {
+  const n = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : NaN;
+  if (!Number.isFinite(n) || n < min || n > max) return null;
   return n;
 }
 
@@ -197,17 +203,18 @@ export async function submitClosingForm(formData: FormData): Promise<SubmitClosi
     return { ok: false, error: 'Montant confiserie invalide.' };
   }
 
-  const { data: openingRow } = await supabase
-    .from('opening_form')
-    .select('client_lat, client_lng')
-    .eq('site_id', siteId)
-    .eq('date', date)
-    .maybeSingle();
-
-  const [{ data: siteInfosRow }, { data: dayHoursRow }] = await Promise.all([
-    supabase.from('site_infos').select('heures_semaine').eq('site_id', siteId).maybeSingle(),
-    supabase.from('site_day_hours').select('ouvre, ferme').eq('site_id', siteId).eq('day', date).maybeSingle(),
-  ]);
+  const [{ data: siteRow }, { data: openingRow }, { data: siteInfosRow }, { data: dayHoursRow }] =
+    await Promise.all([
+      supabase.from('site').select('latitude, longitude').eq('id', siteId).maybeSingle(),
+      supabase
+        .from('opening_form')
+        .select('client_lat, client_lng')
+        .eq('site_id', siteId)
+        .eq('date', date)
+        .maybeSingle(),
+      supabase.from('site_infos').select('heures_semaine').eq('site_id', siteId).maybeSingle(),
+      supabase.from('site_day_hours').select('ouvre, ferme').eq('site_id', siteId).eq('day', date).maybeSingle(),
+    ]);
 
   const deadline = getExpectedClosingDeadline(
     date,
@@ -234,12 +241,16 @@ export async function submitClosingForm(formData: FormData): Promise<SubmitClosi
       : null;
   const clientGeoError =
     clientLat == null && clientLng == null ? optionalGeoError(formData) : null;
+  const siteLat = optionalCoordFromDb(siteRow?.latitude, -90, 90);
+  const siteLng = optionalCoordFromDb(siteRow?.longitude, -180, 180);
   const forceCheck = evaluateClosingForce({
-    anchorLatitude: openingRow?.client_lat,
-    anchorLongitude: openingRow?.client_lng,
+    anchorLatitude: siteLat ?? optionalCoordFromDb(openingRow?.client_lat, -90, 90),
+    anchorLongitude: siteLng ?? optionalCoordFromDb(openingRow?.client_lng, -180, 180),
     clientLatitude: clientLat,
     clientLongitude: clientLng,
     beforeDeadline,
+    geoRequiredLatitude: optionalCoordFromDb(openingRow?.client_lat, -90, 90),
+    geoRequiredLongitude: optionalCoordFromDb(openingRow?.client_lng, -180, 180),
   });
 
   const forceReason = nullableText(formData, 'forceReason');

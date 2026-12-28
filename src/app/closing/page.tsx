@@ -351,11 +351,13 @@ function ClosingContent() {
   const isBeforeClosingDeadline = closingDeadline !== null && now < closingDeadline;
 
   const forceCheck = evaluateClosingForce({
-    anchorLatitude: formsStatus?.openingLat,
-    anchorLongitude: formsStatus?.openingLng,
+    anchorLatitude: mission?.site_details?.latitude ?? formsStatus?.openingLat,
+    anchorLongitude: mission?.site_details?.longitude ?? formsStatus?.openingLng,
     clientLatitude: geoFix?.ok ? geoFix.latitude : null,
     clientLongitude: geoFix?.ok ? geoFix.longitude : null,
     beforeDeadline: isBeforeClosingDeadline,
+    geoRequiredLatitude: formsStatus?.openingLat,
+    geoRequiredLongitude: formsStatus?.openingLng,
   });
   const isFar = geoFix?.ok === true && forceCheck.distanceM != null;
   const geoDenied = geoFix?.ok === false && geoFix.error === 'denied';
@@ -616,8 +618,8 @@ function ClosingContent() {
 
     const date = `${mission.year}-${pad2(mission.month)}-${pad2(mission.day)}`;
     const hasPannes = selectedSujetIds.length > 0 || pannesAutre.trim().length > 0;
-    const openingLat = formsStatus?.openingLat;
-    const openingLng = formsStatus?.openingLng;
+    const siteLat = mission.site_details?.latitude ?? formsStatus?.openingLat;
+    const siteLng = mission.site_details?.longitude ?? formsStatus?.openingLng;
     const photoToUpload = photoFile;
     const photoSource = form.telecollectePhotoSource;
 
@@ -638,11 +640,13 @@ function ClosingContent() {
         }
 
         const check = evaluateClosingForce({
-          anchorLatitude: openingLat,
-          anchorLongitude: openingLng,
+          anchorLatitude: siteLat,
+          anchorLongitude: siteLng,
           clientLatitude: clientLat,
           clientLongitude: clientLng,
           beforeDeadline: isBeforeClosingDeadline,
+          geoRequiredLatitude: formsStatus?.openingLat,
+          geoRequiredLongitude: formsStatus?.openingLng,
         });
         if (check.needsForce) {
           const trimmed = (reason ?? '').trim();

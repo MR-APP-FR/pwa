@@ -1,4 +1,4 @@
-/** Distance max (m) pour une fermeture classique vs la position d'ouverture. */
+/** Distance max (m) pour une ouverture / fermeture classique vs le GPS habituel du manège. */
 export const GEO_CLOSE_MAX_METERS = 200;
 
 export function haversineMeters(
@@ -36,39 +36,54 @@ export interface ClosingForceCheck {
   geoFailed: boolean;
 }
 
+function clientHasFix(
+  latitude: number | null | undefined,
+  longitude: number | null | undefined,
+): boolean {
+  return siteHasCoordinates(latitude, longitude);
+}
+
 export function evaluateClosingForce(input: {
-  /** Ancre du jour : GPS d'ouverture (pas les coords catalogue du site). */
+  /** GPS habituel du manège (`site.latitude` / `site.longitude`). */
   anchorLatitude: number | null | undefined;
   anchorLongitude: number | null | undefined;
   clientLatitude: number | null | undefined;
   clientLongitude: number | null | undefined;
   beforeDeadline: boolean;
+  /**
+   * Si fourni, le GPS client n’est exigé que lorsque cette ancre a des coords
+   * (fermeture : GPS d’ouverture du jour). Sinon l’ancre distance fait foi.
+   */
+  geoRequiredLatitude?: number | null;
+  geoRequiredLongitude?: number | null;
 }): ClosingForceCheck {
   const early = input.beforeDeadline;
   let distanceM: number | null = null;
   let geoFailed = false;
+  const hasClient = clientHasFix(input.clientLatitude, input.clientLongitude);
 
-  if (siteHasCoordinates(input.anchorLatitude, input.anchorLongitude)) {
-    const lat = input.clientLatitude;
-    const lng = input.clientLongitude;
-    if (
-      typeof lat !== 'number' ||
-      !Number.isFinite(lat) ||
-      typeof lng !== 'number' ||
-      !Number.isFinite(lng)
-    ) {
-      geoFailed = true;
-    } else {
-      const meters = Math.round(
-        haversineMeters(
-          lat,
-          lng,
-          input.anchorLatitude as number,
-          input.anchorLongitude as number,
-        ),
-      );
-      if (meters > GEO_CLOSE_MAX_METERS) distanceM = meters;
-    }
+  if (siteHasCoordinates(input.anchorLatitude, input.anchorLongitude) && hasClient) {
+    const meters = Math.round(
+      haversineMeters(
+        input.clientLatitude as number,
+        input.clientLongitude as number,
+        input.anchorLatitude as number,
+        input.anchorLongitude as number,
+      ),
+    );
+    if (meters > GEO_CLOSE_MAX_METERS) distanceM = meters;
+  }
+
+  const geoRequiredLat =
+    input.geoRequiredLatitude !== undefined
+      ? input.geoRequiredLatitude
+      : input.anchorLatitude;
+  const geoRequiredLng =
+    input.geoRequiredLongitude !== undefined
+      ? input.geoRequiredLongitude
+      : input.anchorLongitude;
+  if (siteHasCoordinates(geoRequiredLat, geoRequiredLng) && !hasClient) {
+    geoFailed = true;
   }
 
   return {

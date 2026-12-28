@@ -2,7 +2,7 @@
 
 ## Métier
 
-Fin de journée : chiffres caisse, checklist, photo télécollecte, enveloppe, GPS ancré sur l’ouverture. Ordre UI : **Remarques** (seule case libre-texte, en tête) → **Rémunération** (recette / CB / confiserie si site / enfants / payes / frais) → **Points caisse** → **Tickets** → … → **Nettoyage & photo** (seau + télécollecte). Pas de sous-champs « raison » : frais > 0, parking sans photo, nettoyage = non, et forçage réutilisent `observations` (copié en `frais_raison` / `photo_parking_raison` / `nettoyage_raison` / `force_reason` à la soumission). Nettoyage : `nettoyage_fait` + photo seau si oui. Frais déduits du calcul enveloppe. Fermeture forcée alerte Bureau ; bannières PWA pour **chaque** motif actif. Heure effective = `site_day_hours.ferme` du jour sinon `heures_semaine.ferme`.
+Fin de journée : chiffres caisse, checklist, photo télécollecte, enveloppe, GPS ancré sur le **GPS habituel du manège** (`site.latitude/longitude`, pas l’ouverture du jour). Ordre UI : **Remarques** (seule case libre-texte, en tête) → **Rémunération** (recette / CB / confiserie si site / enfants / payes / frais) → **Points caisse** → **Tickets** → … → **Nettoyage & photo** (seau + télécollecte). Pas de sous-champs « raison » : frais > 0, parking sans photo, nettoyage = non, et forçage réutilisent `observations` (copié en `frais_raison` / `photo_parking_raison` / `nettoyage_raison` / `force_reason` à la soumission). Nettoyage : `nettoyage_fait` + photo seau si oui. Frais déduits du calcul enveloppe. Fermeture forcée alerte Bureau ; bannières PWA pour **chaque** motif actif. Heure effective = `site_day_hours.ferme` du jour sinon `heures_semaine.ferme`.
 
 ## Écran
 
@@ -20,7 +20,7 @@ Fin de journée : chiffres caisse, checklist, photo télécollecte, enveloppe, G
 | Enveloppe | `recette − CB − payes − frais` (null → 0) ; confirmation UI avant Valider |
 | Frais | `frais` numeric + `frais_raison` (= Remarque si frais > 0) |
 | Nettoyage | `nettoyage_fait`, `photo_seau_*` si oui ; `nettoyage_raison` (= Remarque) si non |
-| Geo | [../../lib/geo.ts](../../lib/geo.ts) `evaluateClosingForce` ; fix via [../../lib/geolocation.ts](../../lib/geolocation.ts) → `client_lat/lng` + `client_accuracy_m` (`coords.accuracy`) ou `client_geo_error` (`denied`/`timeout`/`unavailable`/`unsupported`) |
+| Geo | [../../lib/geo.ts](../../lib/geo.ts) `evaluateClosingForce` : distance vs GPS habituel du site (200 m) ; GPS client absent ne force que si l’ouverture du jour avait une position ; fix via [../../lib/geolocation.ts](../../lib/geolocation.ts) → `client_lat/lng` + `client_accuracy_m` (`coords.accuracy`) ou `client_geo_error` (`denied`/`timeout`/`unavailable`/`unsupported`) |
 | Forçage UX | Modale confirme ; motif = Remarque en tête (pas de 2ᵉ textarea) ; titres / hints distincts (i18n `forceReason*`) |
 | Deadline | [../../lib/parisTime.ts](../../lib/parisTime.ts) `getExpectedClosingDeadline` (`ferme`) |
 | Photo | Storage `telecollecte-photos` — path en DB (`photo_url`, `photo_parking_url`, `photo_seau_url`) |
@@ -40,4 +40,4 @@ Fin de journée : chiffres caisse, checklist, photo télécollecte, enveloppe, G
 - Ne pas plafonner enfants/recette côté client (fix août 2026).
 - Champs numériques + frais alimentent le CRM — ne pas renommer sans migration + CRM.
 - Photo = upload puis path ; bucket privé (URLs signées côté CRM et PWA lock).
-- Distance fermeture vs coords **ouverture** du même jour, pas vs site seul.
+- Distance fermeture vs **GPS habituel du manège** (`site.latitude/longitude`), pas vs l’ouverture du jour.

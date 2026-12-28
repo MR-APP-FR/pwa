@@ -7,7 +7,7 @@ import { useCurrentUser } from './useCurrentUser';
 /**
  * Indique si ouverture / fermeture déjà soumises pour une mission
  * (une ligne par site + date, modèle site-jour).
- * `openingLat` / `openingLng` = GPS capté à l'ouverture, ancre des 200 m.
+ * `openingLat` / `openingLng` = GPS capté à l'ouverture. Distance fermeture = GPS habituel du manège ; GPS absent exigé seulement si l’ouverture avait une position.
  */
 
 export interface MissionFormsStatus {
