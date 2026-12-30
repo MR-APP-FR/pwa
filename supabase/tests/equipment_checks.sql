@@ -45,4 +45,30 @@ insert into pg_temp.closing_form values
  (33,'2026-12-30',42,'[{"id":1,"state":"fault","codes":["other"],"note":"test A"}]');
 if (select count(*) from pg_temp.intervention where fault_code='other')<>2 then raise exception 'other issue grouping'; end if;
 end $$;
+-- Exercise the complete opening trigger on the existing isolated fixtures.
+alter table pg_temp.equipment_check add column id bigint generated always as identity;
+alter table pg_temp.intervention_event add column payload jsonb;
+create temp table equipment_recheck(like public.equipment_recheck);
+do $test$
+begin
+ execute replace(pg_get_functiondef('public.record_recheck()'::regprocedure),'public.','pg_temp.');
+end $test$;
+create trigger record_recheck after insert on pg_temp.equipment_check for each row
+ when(new.phase='opening') execute function pg_temp.record_recheck();
+insert into pg_temp.equipment_recheck(id,site_id,equipment_id,subject_name,prompt,requested_at,ticket_ids,cancelled_at)
+ select n,33,1,'Test','Test','2026-12-29',array[1],case when n=4 then now() end from generate_series(1,4) n;
+do $$
+declare report jsonb:='[{"id":1,"state":"ok","codes":[]},{"id":0,"state":"ok","codes":[]}]';
+begin
+ insert into pg_temp.closing_form values(33,'2026-12-30',42,'[{"id":1,"state":"fault","codes":["up"],"recheck":1}]');
+ insert into pg_temp.opening_form values(33,'2026-12-30',42,report),(33,'2026-12-30',42,jsonb_set(report,'{0,recheck}','4'));
+ if exists(select from pg_temp.equipment_recheck where answered_at is not null) then raise exception 'stale response'; end if;
+ insert into pg_temp.opening_form values(33,'2026-12-30',42,jsonb_set(report,'{0,recheck}','1')),
+ (33,'2026-12-30',42,jsonb_set(report,'{0}','{"id":1,"state":"unknown","note":"inaccessible","codes":[],"recheck":2}')),
+ (33,'2026-12-30',42,jsonb_set(report,'{0}','{"id":1,"state":"fault","codes":["up"],"recheck":3}')),
+ (33,'2026-12-30',42,jsonb_set(report,'{0,recheck}','1'));
+ if (select count(*) from pg_temp.equipment_recheck where answered_by=42 and check_id is not null)<>3
+ or (select count(*) from pg_temp.intervention_event where payload ? 'recheck')<>3
+ or exists(select from pg_temp.intervention where status='cloturee') then raise exception 'check history'; end if;
+end $$;
 rollback;

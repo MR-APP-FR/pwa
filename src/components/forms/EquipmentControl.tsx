@@ -15,11 +15,14 @@ export function EquipmentControl({
   const { colors: c } = useThemeColors();
   const tr = (key: string) => t('equipment.' + key);
   const id = m.current;
-  const a = m.answer(id);
+  const request = m.request(id);
+  const a = m.answer(id)?.recheck === request?.id ? m.answer(id) : undefined;
+  const title = language === 'en' ? 'Verification requested' : 'Vérification demandée';
   const name = (key: number) => m.subjects.find((s) => s.id === key)?.name ?? tr('general');
   const options = m.catalog.filter(
     (f) =>
-      f.code !== 'inspect' && f.scope !== (id === 0 ? 'subject' : 'site') &&
+      f.code !== 'inspect' &&
+      f.scope !== (id === 0 ? 'subject' : 'site') &&
       !m.subjects.find((s) => s.id === id)?.disabled_faults.includes(f.code),
   );
   const label = (code: string) => {
@@ -136,7 +139,14 @@ export function EquipmentControl({
                         ? '•'
                         : index + 1}
                   </span>
-                  <span className="min-w-0 break-words">{name(key)}</span>
+                  <span className="min-w-0 break-words">
+                    {name(key)}
+                    {m.request(key) && (
+                      <span className="block text-xs" style={{ color: c.PRIMARY }}>
+                        {title}
+                      </span>
+                    )}
+                  </span>
                 </button>
               );
             })}
@@ -145,6 +155,17 @@ export function EquipmentControl({
             <p className="font-bold" style={{ color: c.PRIMARY }}>
               {name(id)}
             </p>
+            {request && (
+              <div className="rounded-xl p-3 text-sm" style={{ background: c.PRIMARY_MUTED }}>
+                <strong>{title}</strong>
+                <p className="break-words">{request.prompt}</p>
+                <p className="mt-1">
+                  {language === 'en'
+                    ? 'If you cannot check, explain why. OK does not close a ticket.'
+                    : 'Si vous ne pouvez pas vérifier, indiquez pourquoi. Un OK ne clôture pas la panne.'}
+                </p>
+              </div>
+            )}
             {known.map((k, i) => (
               <p
                 key={i}
@@ -156,8 +177,10 @@ export function EquipmentControl({
             ))}
             <div className="flex gap-2">
               {!m.closing &&
-                button('✓ OK', a?.state === 'ok', () =>
-                  m.put({ id, state: 'ok', codes: [], note: '' }, true),
+                button(
+                  request ? (language === 'en' ? '✓ Working' : '✓ Tout fonctionne') : '✓ OK',
+                  a?.state === 'ok',
+                  () => m.put({ id, state: 'ok', codes: [], note: '' }, true),
                 )}
               {button(tr('fault'), a?.state === 'fault', () => {
                 if (a?.state !== 'fault') m.put({ id, state: 'fault', codes: [], note: '' });
@@ -166,6 +189,7 @@ export function EquipmentControl({
             </div>
             {!m.closing &&
               !a &&
+              !request &&
               same.length > 0 &&
               same.length === known.length &&
               button(tr('same'), false, () =>
