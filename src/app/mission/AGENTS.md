@@ -18,7 +18,7 @@ Centre opérationnel d’une journée sur un site : état ouverture / info-jour 
 | Tables | `opening_form`, `closing_form`, `daily_info`, `sujets` |
 | Maps lien | `https://maps.google.com/?q=lat,lng` si coords site |
 
-Info-jour : upsert `(site_id, date)` ; pannes → trigger `intervention` côté CRM (dédup si ticket encore ouvert même site×sujet).
+Info-jour : upsert `(site_id, date)` ; pannes désormais dans `equipment_report` des formulaires.
 
 ## Transverse
 
@@ -29,4 +29,4 @@ Info-jour : upsert `(site_id, date)` ; pannes → trigger `intervention` côté 
 
 - Accès mission seulement si planifié ce jour-là (UI + RLS).
 - Questions info-jour = `site.daily_info_questions` (config CRM/sites).
-- Création sujet : RLS insert limitée au site planifié.
+- Création de sujet réservée aux administrateurs CRM.

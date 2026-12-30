@@ -28,6 +28,7 @@ export type OpeningAffaires = {
 };
 
 export interface OpeningFormRow {
+  equipment_report?: import('./equipment.types').EquipmentAnswer[] | null;
   id: number;
   site_id: number;
   user_id: number;
@@ -65,6 +66,7 @@ export interface OpeningLateAlertRow {
 }
 
 export interface ClosingFormRow {
+  equipment_report?: import('./equipment.types').EquipmentAnswer[] | null;
   id: number;
   site_id: number;
   user_id: number;

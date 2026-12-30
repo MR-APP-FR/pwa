@@ -44,3 +44,5 @@ Fin de journée : chiffres caisse, checklist, photo télécollecte, enveloppe, G
 - Champs numériques + frais alimentent le CRM — ne pas renommer sans migration + CRM.
 - Photo = upload puis path ; bucket privé (URLs signées côté CRM et PWA lock).
 - Distance fermeture vs **GPS habituel du manège** (`site.latitude/longitude`), pas vs l’ouverture du jour.
+
+`EquipmentControl` demande les nouvelles pannes. Non enregistre [] dans `equipment_report`, Oui nécessite un motif par équipement signalé. Aucun écrasement du matin.

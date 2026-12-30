@@ -73,3 +73,5 @@ Sans qu’on te le demande, mets à jour la doc **dans le même PR / commit** qu
 | Feature notable août+ | Une ligne [docs/AUDIT-2026-08.md](docs/AUDIT-2026-08.md) |
 
 Changement aussi côté CRM → rappeler dans le commit que l’autre dépôt doit être aligné (deux repos).
+
+Contrôles du 30/12/2026 · PWA et CRM partagent la migration `20261230060000_equipment_checks`. Le catalogue `equipment_fault` est commun, sans inférence par nom de sujet. Les options exclues sont dans `sujets.disabled_faults`. Historique `equipment_check` par site, jour, auteur et phase. Aucun effet sur les notes.

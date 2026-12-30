@@ -5,69 +5,6 @@ import type { PhotoSource } from '../../database/types';
 
 const NETTOYAGE_PHOTO_BUCKET = 'telecollecte-photos';
 
-/**
- * Actions info-jour :
- * - `createSujet` : crée un sujet (manège) manquant pour un site
- * - `submitDailyInfo` : insert `daily_info` (+ photo nettoyage optionnelle)
- *
- * `user_id` dérivé de la session via `current_employee_id()`.
- */
-
-export type CreateSujetResult =
-  | { ok: true; id: number; name: string; site_id: number }
-  | { ok: false; error: string };
-
-export async function createSujet(
-  siteId: number,
-  rawName: string,
-): Promise<CreateSujetResult> {
-  if (!Number.isFinite(siteId) || siteId <= 0) {
-    return { ok: false, error: 'Site invalide.' };
-  }
-  const name = rawName.trim();
-  if (name.length === 0) {
-    return { ok: false, error: 'Le nom du sujet est requis.' };
-  }
-
-  const session = await requireEmployeeSession();
-  if (!session.ok) {
-    return { ok: false, error: session.error };
-  }
-  const supabase = session.supabase;
-
-  const existing = await supabase
-    .from('sujets')
-    .select('id, name, site_id, state')
-    .eq('site_id', siteId)
-    .ilike('name', name)
-    .maybeSingle();
-
-  if (existing.error) {
-    return { ok: false, error: `Lookup sujet a échoué : ${existing.error.message}` };
-  }
-
-  if (existing.data) {
-    // UPDATE sujets = admin only (RLS §4) — on réutilise la ligne même inactive.
-    return {
-      ok: true,
-      id: existing.data.id,
-      name: existing.data.name,
-      site_id: existing.data.site_id,
-    };
-  }
-
-  const inserted = await supabase
-    .from('sujets')
-    .insert({ site_id: siteId, name, state: true })
-    .select('id, name, site_id')
-    .single();
-
-  if (inserted.error) {
-    return { ok: false, error: `Création sujet a échoué : ${inserted.error.message}` };
-  }
-  return { ok: true, ...inserted.data };
-}
-
 export type SubmitDailyInfoResult =
   | { ok: true; id: number }
   | { ok: false; error: string };
@@ -83,9 +20,6 @@ interface SubmitDailyInfoInput {
    * effacée.
    */
   nettoyageVeille?: boolean | null;
-  panneSujetIds: number[];
-  pannesAutre: string | null;
-  pannes: string | null;
   carteParking?: boolean | null;
   musiqueDisney?: boolean | null;
   pompon?: boolean | null;
@@ -149,9 +83,6 @@ export async function submitDailyInfo(
     site_id: input.siteId,
     user_id: userId,
     date: input.date,
-    pannes_sujet_ids: input.panneSujetIds,
-    pannes_autre: input.pannesAutre,
-    pannes: input.pannes,
   };
   if (input.nettoyageVeille !== undefined) row.nettoyage_veille = input.nettoyageVeille;
   if (input.carteParking !== undefined) row.carte_parking = input.carteParking;

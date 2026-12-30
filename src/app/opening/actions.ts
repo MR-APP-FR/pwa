@@ -154,6 +154,13 @@ function parseInput(formData: FormData): SubmitOpeningInput | { error: string } 
 }
 
 export async function submitOpeningForm(formData: FormData): Promise<SubmitOpeningResult> {
+  let report: unknown;
+  try {
+    report = JSON.parse(String(formData.get('equipment')));
+  } catch {
+    return { ok: false, error: 'Contrôle invalide.' };
+  }
+  if (!Array.isArray(report)) return { ok: false, error: 'Contrôle manquant.' };
   const parsed = parseInput(formData);
   if ('error' in parsed) {
     return { ok: false, error: parsed.error };
@@ -214,6 +221,7 @@ export async function submitOpeningForm(formData: FormData): Promise<SubmitOpeni
     .upsert(
       {
         site_id: parsed.siteId,
+        equipment_report: report,
         user_id: session.userId,
         date: parsed.date,
         feuilles_de_jour: parsed.feuillesDeJour,
@@ -325,33 +333,4 @@ export async function submitOpeningForm(formData: FormData): Promise<SubmitOpeni
   }
 
   return { ok: true, id: data.id };
-}
-
-export type ResolvePannesResult = { ok: true } | { ok: false; error: string };
-
-export async function resolvePannesFromOpening(
-  siteId: number,
-  dateIso: string,
-  interventionIds: number[],
-): Promise<ResolvePannesResult> {
-  if (!Number.isFinite(siteId) || siteId <= 0) return { ok: false, error: 'Site invalide.' };
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateIso)) return { ok: false, error: 'Date invalide.' };
-
-  const session = await requireEmployeeSession();
-  if (!session.ok) return { ok: false, error: session.error };
-
-  if (interventionIds.length === 0) return { ok: true };
-
-  const uniqueIds = [...new Set(interventionIds.filter((id) => Number.isFinite(id) && id > 0))];
-  if (uniqueIds.length === 0) return { ok: true };
-
-  const { error } = await session.supabase.rpc('resolve_pannes_from_opening', {
-    p_site_id: siteId,
-    p_date: dateIso,
-    p_intervention_ids: uniqueIds,
-  });
-  if (error) {
-    return { ok: false, error: `Clôture des pannes échouée : ${error.message}` };
-  }
-  return { ok: true };
 }

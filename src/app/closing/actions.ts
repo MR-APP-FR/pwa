@@ -123,6 +123,13 @@ async function uploadClosingPhoto(
 }
 
 export async function submitClosingForm(formData: FormData): Promise<SubmitClosingResult> {
+  let report: unknown;
+  try {
+    report = JSON.parse(String(formData.get('equipment')));
+  } catch {
+    return { ok: false, error: 'Contrôle invalide.' };
+  }
+  if (!Array.isArray(report)) return { ok: false, error: 'Contrôle manquant.' };
   const siteId = Number(formData.get('siteId'));
   const date = String(formData.get('date') ?? '');
   const recetteTotale = Number(formData.get('recetteTotale'));
@@ -359,6 +366,7 @@ export async function submitClosingForm(formData: FormData): Promise<SubmitClosi
     .upsert(
       {
         site_id: siteId,
+        equipment_report: report,
         user_id: userId,
         partner_user_id: partnerUserId,
         date,

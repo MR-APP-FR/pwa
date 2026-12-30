@@ -46,10 +46,12 @@ Une seule visite `en_cours`/`en_pause` à la fois par tech.
 ## Transverse
 
 - CRM : timeline + pièces + galerie dans dialog site ([interventions CRM](../../../../admin-desktop-app/components/crm/interventions/AGENTS.md))
-- Trigger `create_intervention_from_panne` : dédup ouvert site×sujet + event `created` ; **SECURITY DEFINER** (sinon RLS `intervention_event` bloque le teneur à l’ouverture)
+- Ancien flux uniquement, trigger `create_intervention_from_panne` : dédup ouvert site×sujet + event `created` ; **SECURITY DEFINER** (sinon RLS `intervention_event` bloque le teneur à l’ouverture)
 
 ## Ne pas casser
 
 - Hors maintenance : gate `isMaintenanceRole`
 - Offline : submits bloqués (pas de queue)
 - Vidéos : hint taille max ~40 Mo
+
+`capture_equipment_check` crée un ticket par site, équipement et motif ouvert. Les répétitions ajoutent un événement. Pas de clôture automatique. Journal CRM Interventions → Contrôles par périodes de sept jours.

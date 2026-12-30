@@ -1,4 +1,6 @@
 'use client';
+import { EquipmentControl } from '../../components/forms/EquipmentControl';
+import { useEquipment } from '../../hooks/api/useEquipment';
 
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useState, useRef, useEffect, useMemo, Suspense, useTransition } from 'react';
@@ -9,8 +11,6 @@ import { useThemeColors } from '../../hooks/useThemeColors';
 import { useTranslation } from '../../hooks/useTranslation';
 import { FormNumberInput } from '../../components/forms/FormNumberInput';
 import { FormSection } from '../../components/forms/FormSection';
-import { PannesSection, buildPannesDetail, type SujetReasons } from '../../components/forms/PannesSection';
-import { useSujets } from '../../hooks/api/useSujets';
 import { useMissionForms } from '../../hooks/api/useMissionForms';
 import { useExistingClosingForm } from '../../hooks/api/useExistingClosingForm';
 import { useExistingOpeningForm } from '../../hooks/api/useExistingOpeningForm';
@@ -28,7 +28,6 @@ import { LockedPhotoThumb } from '../../components/forms/LockedPhotoThumb';
 import type { ClosingFormData } from '../../types/form.types';
 import Image from 'next/image';
 import { submitClosingForm } from './actions';
-import { submitDailyInfo } from '../../lib/actions/daily-info';
 import { isBrowserOffline } from '../../lib/offline';
 import { compressImageFile } from '../../lib/compressImageFile';
 import { formatDateTime, formatMissionDate } from '../../lib/formatDate';
@@ -186,7 +185,7 @@ function ClosingContent() {
   );
   const missionDateIso = mission ? `${mission.year}-${pad2(mission.month)}-${pad2(mission.day)}` : null;
 
-  const { data: sujets } = useSujets(mission?.site_id);
+  const equipment = useEquipment(mission?.site_id, missionDateIso, true);
   const { data: closingChecklistItems } = useSiteClosingChecklist(mission?.site_id);
   const { data: terrainConfig } = useSiteTerrainConfig(mission?.site_id);
   const { data: heuresSemaine } = useSiteHeuresOuverture(mission?.site_id);
@@ -236,9 +235,6 @@ function ClosingContent() {
       telecollectePhotoCapturedAtMs: null,
     });
   const [checklist, setChecklist] = useState<Partial<Record<ClosingChecklistItemKey, boolean>>>({});
-  const [selectedSujetIds, setSelectedSujetIds] = useState<number[]>([]);
-  const [sujetReasons, setSujetReasons] = useState<SujetReasons>({});
-  const [pannesAutre, setPannesAutre] = useState('');
 
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [parkingPhoto, setParkingPhoto] = useState<CapturedPhoto | null>(null);
@@ -413,6 +409,7 @@ function ClosingContent() {
     nettoyageFait === false;
 
   const formValid =
+    equipment.complete &&
     form.recetteTotale !== null &&
     photoFile !== null &&
     form.telecollectePhotoSource !== null &&
@@ -425,6 +422,7 @@ function ClosingContent() {
 
   const missingFieldLabels = useMemo(() => {
     const items: string[] = [];
+    if (!equipment.complete) items.push(t('equipment.incomplete'));
     if (form.recetteTotale === null) items.push(t('forms.closing.recetteTotale'));
     if (showConfiserie && form.confiserie === null) items.push(t('forms.closing.confiserie'));
     if (photoFile === null || form.telecollectePhotoSource === null) {
@@ -464,6 +462,7 @@ function ClosingContent() {
     remarqueMissing,
     fraisNeedsRemarque,
     envelopeConfirmed,
+    equipment.complete,
     t,
   ]);
 
@@ -654,7 +653,6 @@ function ClosingContent() {
     if (nettoyageFait === false && remarqueMissing) return;
 
     const date = `${mission.year}-${pad2(mission.month)}-${pad2(mission.day)}`;
-    const hasPannes = selectedSujetIds.length > 0 || pannesAutre.trim().length > 0;
     const siteLat = mission.site_details?.latitude ?? formsStatus?.openingLat;
     const siteLng = mission.site_details?.longitude ?? formsStatus?.openingLng;
     const photoToUpload = photoFile;
@@ -696,6 +694,7 @@ function ClosingContent() {
         }
 
         const fd = new FormData();
+        fd.set('equipment', JSON.stringify(equipment.answers));
         fd.set('siteId', String(mission.site_id));
         fd.set('date', date);
 
@@ -750,23 +749,6 @@ function ClosingContent() {
         }
 
         setForceModalOpen(false);
-
-        if (hasPannes) {
-          // nettoyageVeille / carteParking / musiqueDisney omis (undefined) :
-          // la fermeture ne recueille pas ces champs et ne doit pas écraser
-          // ce que l'ouverture a déjà écrit sur la même ligne site/jour.
-          const dailyResult = await submitDailyInfo({
-            siteId: mission.site_id,
-            date,
-            panneSujetIds: selectedSujetIds,
-            pannesAutre: pannesAutre.trim() || null,
-            pannes: buildPannesDetail(selectedSujetIds, sujetReasons, sujets ?? []),
-          });
-          if (!dailyResult.ok) {
-            setSubmitError(dailyResult.error);
-            return;
-          }
-        }
 
         queryClient.invalidateQueries({ queryKey: ['missionForms'] });
         queryClient.invalidateQueries({ queryKey: ['existingClosingForm'] });
@@ -969,33 +951,8 @@ function ClosingContent() {
 
             {EARLY_SECTIONS.map(renderNumericSection)}
 
-            <FormSection title={t('forms.closing.sectionPannes')}>
-              {isLocked ? (
-                <p className="text-sm" style={{ color: colors.TEXT_SECONDARY }}>
-                  —
-                </p>
-              ) : (
-              <PannesSection
-                siteId={mission?.site_id}
-                selectedSujetIds={selectedSujetIds}
-                onToggleSujet={(id) =>
-                  setSelectedSujetIds((prev) =>
-                    prev.includes(id) ? prev.filter((sid) => sid !== id) : [...prev, id],
-                  )
-                }
-                sujetReasons={sujetReasons}
-                onSujetReasonChange={(id, reason) =>
-                  setSujetReasons((prev) => ({ ...prev, [id]: reason }))
-                }
-                pannesAutre={pannesAutre}
-                onPannesAutreChange={setPannesAutre}
-                onClearPannes={() => {
-                  setSelectedSujetIds([]);
-                  setSujetReasons({});
-                  setPannesAutre('');
-                }}
-              />
-              )}
+            <FormSection title={t('equipment.verify')}>
+              <EquipmentControl model={equipment} locked={isLocked ? (existingClosing?.equipment_report ?? null) : undefined} />
             </FormSection>
 
             {closingChecklistItems && closingChecklistItems.length > 0 && (

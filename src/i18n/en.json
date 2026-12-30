@@ -1,4 +1,24 @@
 {
+  "equipment": {
+    "none": "No new faults.",
+    "same": "Same faults still present",
+    "general": "Whole ride",
+    "retry": "Retry loading",
+    "loading": "Loading equipment…",
+    "new": "Any new fault since opening?",
+    "no": "No",
+    "yes": "Yes",
+    "verify": "Ride inspection",
+    "reported": "Already reported",
+    "fault": "Fault",
+    "remove": "Remove",
+    "choose": "Select all observed faults.",
+    "unknown": "Unable to check",
+    "note": "Details",
+    "next": "Next item",
+    "missing": "Incomplete",
+    "incomplete": "Incomplete inspection"
+  },
   "app": {
     "name": "Manège"
   },

@@ -19,7 +19,7 @@ export function useSujets(siteId: number | undefined) {
       const supabase = createClient();
       const { data, error } = await supabase
         .from('sujets')
-        .select('id, site_id, name, state')
+        .select('id, site_id, name, state, disabled_faults')
         .eq('site_id', siteId!)
         .eq('state', true)
         .order('name', { ascending: true });
@@ -28,6 +28,6 @@ export function useSujets(siteId: number | undefined) {
       }
       return (data ?? []) as Sujet[];
     },
-    staleTime: 5 * 60 * 1000,
+    staleTime: 0,
   });
 }

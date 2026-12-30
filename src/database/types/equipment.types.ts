@@ -1,0 +1,13 @@
+export type EquipmentAnswer = {
+  id: number;
+  state: 'ok' | 'unknown' | 'fault';
+  codes: string[];
+  note: string;
+};
+export type EquipmentFault = {
+  code: string;
+  scope: 'subject' | 'site' | 'both';
+  label: string;
+  label_en: string;
+};
+export type KnownFault = { equipment_id: number; code: string | null; description: string };

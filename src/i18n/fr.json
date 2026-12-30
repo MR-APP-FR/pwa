@@ -1,4 +1,24 @@
 {
+  "equipment": {
+    "none": "Aucune nouvelle panne.",
+    "same": "Toujours les mêmes pannes",
+    "general": "Manège général",
+    "retry": "Réessayer le chargement",
+    "loading": "Chargement des sujets…",
+    "new": "Une nouvelle panne depuis l’ouverture ?",
+    "no": "Non",
+    "yes": "Oui",
+    "verify": "Contrôle du manège",
+    "reported": "Déjà signalé",
+    "fault": "Panne",
+    "remove": "Retirer",
+    "choose": "Coche les problèmes constatés.",
+    "unknown": "Impossible à vérifier",
+    "note": "Précision",
+    "next": "Sujet suivant",
+    "missing": "À compléter",
+    "incomplete": "Contrôle incomplet"
+  },
   "app": {
     "name": "Manège"
   },

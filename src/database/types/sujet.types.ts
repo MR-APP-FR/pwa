@@ -4,4 +4,5 @@ export interface Sujet {
   site_id: number;
   name: string;
   state: boolean;
+  disabled_faults: string[];
 }

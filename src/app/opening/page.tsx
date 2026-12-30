@@ -1,4 +1,6 @@
 'use client';
+import { EquipmentControl } from '../../components/forms/EquipmentControl';
+import { useEquipment } from '../../hooks/api/useEquipment';
 
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useState, useMemo, Suspense, useTransition, useEffect, useRef } from 'react';
@@ -23,15 +25,6 @@ import { FormDurationInput, type DurationValue } from '../../components/forms/Fo
 import { FormSection } from '../../components/forms/FormSection';
 import { FormLockedBanner } from '../../components/forms/FormLockedBanner';
 import { LockedPhotoThumb } from '../../components/forms/LockedPhotoThumb';
-import { PannesSection, buildPannesDetail, type SujetReasons } from '../../components/forms/PannesSection';
-import {
-  OpenPannesCheckin,
-  allPanneCheckinsAnswered,
-  excludedSujetIdsFromStillOpen,
-  openPanneTicketHeadline,
-  resolvedInterventionIds,
-  shouldExcludeAutrePanne,
-} from '../../components/forms/OpenPannesCheckin';
 import {
   MondayOpeningChecks,
   areMondayChecksComplete,
@@ -46,11 +39,8 @@ import {
   PANNEAUX_COLLES_KEYS,
   PANNEAUX_VOLANTS_KEYS,
 } from '../../components/forms/MondayOpeningChecks';
-import { useSujets } from '../../hooks/api/useSujets';
-import { useOpenSiteInterventions } from '../../hooks/api/useOpenSiteInterventions';
-import type { PanneCheckinAnswer } from '../../database/types/intervention.types';
 import type { OpeningFormData } from '../../types/form.types';
-import { resolvePannesFromOpening, submitOpeningForm } from './actions';
+import { submitOpeningForm } from './actions';
 import { submitDailyInfo } from '../../lib/actions/daily-info';
 import { isBrowserOffline } from '../../lib/offline';
 import { requestGeolocation, type GeoFix } from '../../lib/geolocation';
@@ -124,9 +114,7 @@ function OpeningContent() {
     return `${mission.year}-${pad2(mission.month)}-${pad2(mission.day)}`;
   }, [mission]);
 
-  const { data: sujets } = useSujets(mission?.site_id);
-  const { data: openInterventions } = useOpenSiteInterventions(mission?.site_id, missionDateIso);
-  const openTickets = openInterventions ?? [];
+  const equipment = useEquipment(mission?.site_id, missionDateIso, false);
   const { data: questions } = useSiteDailyInfoQuestions(mission?.site_id);
   const { data: terrainConfig } = useSiteTerrainConfig(mission?.site_id);
   const fondCaisseEuros = terrainConfig?.fondCaisseEuros ?? DEFAULT_FOND_CAISSE_EUROS;
@@ -164,12 +152,6 @@ function OpeningContent() {
   const [nettoyagePhoto, setNettoyagePhoto] = useState<CapturedPhoto | null>(null);
   const [fondDeCaisseJustification, setFondDeCaisseJustification] = useState('');
   const [nettoyageVeilleJustification, setNettoyageVeilleJustification] = useState('');
-  const [selectedSujetIds, setSelectedSujetIds] = useState<number[]>([]);
-  const [sujetReasons, setSujetReasons] = useState<SujetReasons>({});
-  const [pannesAutre, setPannesAutre] = useState('');
-  const [panneCheckinAnswers, setPanneCheckinAnswers] = useState<
-    Record<number, PanneCheckinAnswer | undefined>
-  >({});
   const [carteParking, setCarteParking] = useState<boolean | null>(null);
   const [pompon, setPompon] = useState<boolean | null>(null);
   const [musiqueDisney, setMusiqueDisney] = useState<boolean | null>(null);
@@ -273,8 +255,6 @@ function OpeningContent() {
       setCarteParking(dailyInfo.carte_parking);
       setPompon(dailyInfo.pompon);
       setMusiqueDisney(dailyInfo.musique_disney);
-      setPannesAutre(dailyInfo.pannes_autre ?? '');
-      setSelectedSujetIds(dailyInfo.pannes_sujet_ids ?? []);
     }
   }, [existingOpening, missionId]);
 
@@ -291,7 +271,7 @@ function OpeningContent() {
     (!showPompon || pompon !== null) &&
     (!showMusiqueDisney ||
       (musiqueDisney !== null && !needsNoJustification(musiqueDisney, musiqueDisneyJustification))) &&
-    allPanneCheckinsAnswered(openTickets, panneCheckinAnswers);
+    equipment.complete;
 
   const missingFieldLabels = useMemo(() => {
     const items: string[] = [];
@@ -321,15 +301,7 @@ function OpeningContent() {
         );
       }
     }
-    for (const ticket of openTickets) {
-      if (panneCheckinAnswers[ticket.id] == null) {
-        items.push(
-          t('forms.opening.panneCheckin.missingTicket', {
-            label: openPanneTicketHeadline(ticket),
-          }),
-        );
-      }
-    }
+    if (!equipment.complete) items.push(t('equipment.incomplete'));
     if (showChrono) {
       for (const key of Object.keys(panneaux) as PanneauKey[]) {
         if (panneaux[key] === null) {
@@ -368,8 +340,7 @@ function OpeningContent() {
     showMusiqueDisney,
     musiqueDisney,
     musiqueDisneyJustification,
-    openTickets,
-    panneCheckinAnswers,
+    equipment.complete,
     panneaux,
     affaires,
     t,
@@ -393,7 +364,7 @@ function OpeningContent() {
     if (showMusiqueDisney && needsNoJustification(musiqueDisney, musiqueDisneyJustification)) {
       return 'musiqueDisneyJustification';
     }
-    if (!allPanneCheckinsAnswered(openTickets, panneCheckinAnswers)) {
+    if (!equipment.complete) {
       return 'panneCheckin';
     }
     return null;
@@ -422,7 +393,7 @@ function OpeningContent() {
       case 'nettoyageVeille':
         return t('forms.opening.errorNettoyageVeille');
       case 'panneCheckin':
-        return t('forms.opening.panneCheckin.errorIncomplete');
+        return t('equipment.incomplete');
     }
   }
 
@@ -492,6 +463,7 @@ function OpeningContent() {
     }
 
     const fd = new FormData();
+    fd.set('equipment', JSON.stringify(equipment.answers));
     fd.set('siteId', String(mission.site_id));
     fd.set('date', `${mission.year}-${pad2(mission.month)}-${pad2(mission.day)}`);
     fd.set('feuillesDeJour', String(form.feuilleDuJour));
@@ -568,32 +540,10 @@ function OpeningContent() {
           return;
         }
 
-        const resolvedIds = resolvedInterventionIds(openTickets, panneCheckinAnswers);
-        if (resolvedIds.length > 0) {
-          const resolveResult = await resolvePannesFromOpening(mission.site_id, date, resolvedIds);
-          if (!resolveResult.ok) {
-            setSubmitError(resolveResult.error);
-            return;
-          }
-        }
-
-        const excludedSujetIds = new Set(
-          excludedSujetIdsFromStillOpen(openTickets, panneCheckinAnswers),
-        );
-        const filteredSujetIds = selectedSujetIds.filter((id) => !excludedSujetIds.has(id));
-        const filteredSujetReasons = Object.fromEntries(
-          Object.entries(sujetReasons).filter(([id]) => filteredSujetIds.includes(Number(id))),
-        ) as SujetReasons;
-        const excludeAutre = shouldExcludeAutrePanne(openTickets, panneCheckinAnswers);
-        const filteredPannesAutre = excludeAutre ? null : pannesAutre.trim() || null;
-
         const dailyResult = await submitDailyInfo({
           siteId: mission.site_id,
           date,
           nettoyageVeille,
-          panneSujetIds: filteredSujetIds,
-          pannesAutre: filteredPannesAutre,
-          pannes: buildPannesDetail(filteredSujetIds, filteredSujetReasons, sujets ?? []),
           carteParking: showCarteParking ? carteParking : null,
           musiqueDisney: showMusiqueDisney ? musiqueDisney : null,
           pompon: showPompon ? pompon : null,
@@ -608,7 +558,7 @@ function OpeningContent() {
         }
 
         queryClient.invalidateQueries({ queryKey: ['missionForms'] });
-        queryClient.invalidateQueries({ queryKey: ['openSiteInterventions'] });
+        queryClient.invalidateQueries({ queryKey: ['openEquipment'] });
         queryClient.invalidateQueries({ queryKey: ['existingOpeningForm'] });
         setSubmitted(true);
       } catch {
@@ -890,94 +840,8 @@ function OpeningContent() {
             )}
           </FormSection>
 
-          <FormSection title={t('forms.opening.sectionPannes')}>
-            {isLocked ? (
-              <p className="text-sm" style={{ color: colors.TEXT_SECONDARY }}>
-                —
-              </p>
-            ) : (
-              <>
-                {openTickets.length > 0 && (
-                  <div className="space-y-3">
-                    <p
-                      className="text-[11px] font-semibold uppercase tracking-wide"
-                      style={{ color: colors.TEXT_SECONDARY, fontFamily: 'var(--font-display)' }}
-                    >
-                      {t('forms.opening.sectionPannesVerification')}
-                    </p>
-                    <OpenPannesCheckin
-                      tickets={openTickets}
-                      answers={panneCheckinAnswers}
-                      onAnswer={(ticketId, answer) => {
-                        setPanneCheckinAnswers((prev) => ({ ...prev, [ticketId]: answer }));
-                        if (fieldError === 'panneCheckin') setFieldError(null);
-                      }}
-                      error={fieldError === 'panneCheckin'}
-                    />
-                  </div>
-                )}
-
-                <div className="space-y-3">
-                  <p
-                    className="text-[11px] font-semibold uppercase tracking-wide"
-                    style={{ color: colors.TEXT_SECONDARY, fontFamily: 'var(--font-display)' }}
-                  >
-                    {t('forms.opening.sectionPannesSujets')}
-                  </p>
-                  <PannesSection
-                    variant="sujets"
-                    siteId={mission?.site_id}
-                    selectedSujetIds={selectedSujetIds}
-                    onToggleSujet={(id) =>
-                      setSelectedSujetIds((prev) =>
-                        prev.includes(id) ? prev.filter((sid) => sid !== id) : [...prev, id],
-                      )
-                    }
-                    sujetReasons={sujetReasons}
-                    onSujetReasonChange={(id, reason) =>
-                      setSujetReasons((prev) => ({ ...prev, [id]: reason }))
-                    }
-                    pannesAutre={pannesAutre}
-                    onPannesAutreChange={setPannesAutre}
-                    onClearPannes={() => {
-                      setSelectedSujetIds([]);
-                      setSujetReasons({});
-                      setPannesAutre('');
-                    }}
-                  />
-                </div>
-
-                <div className="space-y-3">
-                  <p
-                    className="text-[11px] font-semibold uppercase tracking-wide"
-                    style={{ color: colors.TEXT_SECONDARY, fontFamily: 'var(--font-display)' }}
-                  >
-                    {t('forms.opening.sectionPannesAutres')}
-                  </p>
-                  <PannesSection
-                    variant="autre"
-                    siteId={mission?.site_id}
-                    selectedSujetIds={selectedSujetIds}
-                    onToggleSujet={(id) =>
-                      setSelectedSujetIds((prev) =>
-                        prev.includes(id) ? prev.filter((sid) => sid !== id) : [...prev, id],
-                      )
-                    }
-                    sujetReasons={sujetReasons}
-                    onSujetReasonChange={(id, reason) =>
-                      setSujetReasons((prev) => ({ ...prev, [id]: reason }))
-                    }
-                    pannesAutre={pannesAutre}
-                    onPannesAutreChange={setPannesAutre}
-                    onClearPannes={() => {
-                      setSelectedSujetIds([]);
-                      setSujetReasons({});
-                      setPannesAutre('');
-                    }}
-                  />
-                </div>
-              </>
-            )}
+          <FormSection title={t('equipment.verify')}>
+            <EquipmentControl model={equipment} locked={isLocked ? (existingOpening?.opening?.equipment_report ?? null) : undefined} />
           </FormSection>
 
           {showChrono && (
