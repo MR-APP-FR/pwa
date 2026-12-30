@@ -23,7 +23,7 @@ Le teneur (ou le double) valide l’ouverture du manège : stock de feuilles de 
 | Retard | [late-opening-actions.ts](late-opening-actions.ts) → RPC `report_late_opening_to_bureau` (titre `Ouverture`, corps `⏰ Ouverture en retard` + Site/Teneur/Date/Raison/`🕒 Heure d'ouverture`) ; enrichi au submit `opening_form` |
 | Table | `opening_form` — upsert `onConflict: site_id,date` ; colonnes JSON `panneaux`, `affaires` |
 | Geo | [../../lib/geo.ts](../../lib/geo.ts) `evaluateOpeningForce` vs GPS habituel du site ; fix [../../lib/geolocation.ts](../../lib/geolocation.ts) |
-| Forçage UX | Modale + Remarque ; trop loin / GPS KO |
+| Forçage UX | Remarque modifiable dans la modale (1 à 500 caractères après trim), partagée avec le formulaire ; trop loin / GPS KO |
 | Colonnes récentes | `client_lat`, `client_lng`, `client_accuracy_m`, `client_geo_error`, `force_reason` / `force_distance_m` / `force_geo_failed`, `chrono_seconds`, parking, `panneaux`, `affaires` |
 | RPC forçage | `report_forced_opening_to_bureau` — Bureau titre `Ouverture` / corps `🔒 Ouverture forcée` |
 | RPC | `report_chrono_out_of_range` — message canal `bureau` + `intervention` urgente |

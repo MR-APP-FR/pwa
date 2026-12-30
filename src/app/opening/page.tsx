@@ -921,7 +921,10 @@ function OpeningContent() {
                 placeholder={isLocked ? undefined : t('forms.opening.observationsPlaceholder')}
                 value={form.observations}
                 readOnly={isLocked}
-                onChange={(e) => setForm((f) => ({ ...f, observations: e.target.value }))}
+                onChange={(e) => {
+                  const observations = e.target.value;
+                  setForm((f) => ({ ...f, observations }));
+                }}
                 rows={3}
                 className="min-h-[80px] w-full resize-none rounded-xl border px-3 py-3 text-base"
                 style={{
@@ -972,11 +975,24 @@ function OpeningContent() {
               : String(GEO_CLOSE_MAX_METERS),
         })}
       </p>
-      <p className="mb-3 text-sm" style={{ color: colors.TEXT_PRIMARY }}>
-        {remarqueTrim
-          ? t('forms.opening.forceReasonUsesRemarque')
-          : t('forms.opening.forceReasonNeedRemarque')}
-      </p>
+      <label className="block text-sm" style={{ color: colors.TEXT_PRIMARY }}>
+        {t('forms.opening.forceReasonNeedRemarque')}
+        <textarea
+          value={form.observations}
+          disabled={pending}
+          onChange={(e) => {
+            const observations = e.target.value;
+            setForm((f) => ({ ...f, observations }));
+            setForceReasonEmpty(false);
+          }}
+          rows={3}
+          className="mt-2 w-full rounded-xl border p-3 text-base"
+          style={{ borderColor: colors.BORDER, backgroundColor: colors.BG_PRIMARY }}
+        />
+      </label>
+      {remarqueTrim.length > 500 && (
+        <p role="alert" style={{ color: colors.DANGER }}>{t('forms.opening.forceTooLong')}</p>
+      )}
       {forceReasonEmpty && (
         <p className="mt-2 text-sm font-semibold" style={{ color: colors.DANGER }} role="alert">
           {t('forms.opening.forceReasonError')}
@@ -989,7 +1005,7 @@ function OpeningContent() {
       )}
       <PrimaryButton
         onClick={handleForceConfirm}
-        disabled={pending || remarqueMissing}
+        disabled={pending || remarqueMissing || remarqueTrim.length > 500}
         className="mt-4 w-full py-3.5 text-base"
         style={{ backgroundColor: colors.DANGER }}
       >
