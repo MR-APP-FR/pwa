@@ -37,6 +37,11 @@ const HEADLINE_SIZE: Record<'sm' | 'md' | 'body', string> = {
 const GRID_COLS =
   'grid grid-cols-[1.25rem_max-content_0.75rem_minmax(0,1fr)] gap-x-1.5 gap-y-0.5';
 
+const GRID_COLS_DOT =
+  'grid grid-cols-[1.25rem_max-content_0.75rem_max-content_0.75rem_minmax(0,1fr)] gap-x-1.5 gap-y-0.5';
+
+const DOT_SEP = ' · ';
+
 function isAttenduField(label: string): boolean {
   return label.trim().toLowerCase() === 'attendu';
 }
@@ -83,20 +88,42 @@ function parseBureauMessageBody(corps: string): ParsedLine[] {
   return out;
 }
 
+function blockHasDot(lines: ParsedLine[]): boolean {
+  return lines.some((line) => line.kind === 'field' && line.value.includes(DOT_SEP));
+}
+
+function splitBlocks(lines: ParsedLine[]): ParsedLine[][] {
+  const blocks: ParsedLine[][] = [];
+  let current: ParsedLine[] = [];
+  for (const line of lines) {
+    if (line.kind === 'text' && !line.text) {
+      if (current.length) blocks.push(current);
+      current = [];
+      continue;
+    }
+    current.push(line);
+  }
+  if (current.length) blocks.push(current);
+  return blocks;
+}
+
 function renderLines(
   lines: ParsedLine[],
   textColor: string,
-  senderColor?: string
+  senderColor?: string,
+  alignDots = false
 ): ReactNode[] {
   const nodes: ReactNode[] = [];
+  const spanRest = alignDots ? 'col-span-5' : 'col-span-3';
+  const spanAll = alignDots ? 'col-span-6' : 'col-span-4';
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;
     if (line.kind === 'text') {
       if (!line.text) {
-        nodes.push(<div key={`sp-${i}`} className="col-span-4 h-1.5" />);
+        nodes.push(<div key={`sp-${i}`} className={`${spanAll} h-1.5`} />);
       } else {
         nodes.push(
-          <p key={`t-${i}`} className="col-span-4 font-semibold" style={{ color: textColor }}>
+          <p key={`t-${i}`} className={`${spanAll} font-semibold`} style={{ color: textColor }}>
             {line.text}
           </p>
         );
@@ -112,7 +139,7 @@ function renderLines(
         </span>,
         <span
           key={`ht-${i}`}
-          className={`col-span-3 min-w-0 break-words font-semibold ${sizeClass}`}
+          className={`${spanRest} min-w-0 break-words font-semibold ${sizeClass}`}
           style={{ color }}
         >
           {line.text}
@@ -125,12 +152,13 @@ function renderLines(
         <span key={`be-${i}`} aria-hidden className="text-center leading-none">
           ▪️
         </span>,
-        <span key={`bv-${i}`} className="col-span-3 min-w-0 break-words" style={{ color: textColor }}>
+        <span key={`bv-${i}`} className={`${spanRest} min-w-0 break-words`} style={{ color: textColor }}>
           {line.text}
         </span>
       );
       continue;
     }
+    const dotAt = alignDots ? line.value.indexOf(DOT_SEP) : -1;
     nodes.push(
       <span key={`fe-${i}`} aria-hidden className="text-center leading-none">
         {line.emoji}
@@ -140,11 +168,31 @@ function renderLines(
       </span>,
       <span key={`fc-${i}`} className="text-center" style={{ color: textColor }}>
         :
-      </span>,
-      <span key={`fv-${i}`} className="min-w-0 break-words whitespace-pre-wrap tabular-nums" style={{ color: textColor }}>
-        {line.value || '\u00a0'}
       </span>
     );
+    if (dotAt >= 0) {
+      nodes.push(
+        <span key={`flv-${i}`} className="whitespace-pre-wrap tabular-nums" style={{ color: textColor }}>
+          {line.value.slice(0, dotAt)}
+        </span>,
+        <span key={`fd-${i}`} className="text-center" style={{ color: textColor }}>
+          ·
+        </span>,
+        <span key={`frv-${i}`} className="min-w-0 break-words" style={{ color: textColor }}>
+          {line.value.slice(dotAt + DOT_SEP.length) || '\u00a0'}
+        </span>
+      );
+    } else {
+      nodes.push(
+        <span
+          key={`fv-${i}`}
+          className={`${alignDots ? 'col-span-3 ' : ''}min-w-0 break-words whitespace-pre-wrap tabular-nums`}
+          style={{ color: textColor }}
+        >
+          {line.value || '\u00a0'}
+        </span>
+      );
+    }
   }
   return nodes;
 }
@@ -210,10 +258,11 @@ export function BureauMessageBody({
     }
   }
 
-  const lines = [...prefix, ...bodyLines];
   const useGrid =
     Boolean(senderEmoji && senderLabel) ||
-    lines.some((l) => l.kind === 'field' || l.kind === 'headline' || l.kind === 'bullet');
+    [...prefix, ...bodyLines].some(
+      (l) => l.kind === 'field' || l.kind === 'headline' || l.kind === 'bullet'
+    );
 
   if (!useGrid) {
     return (
@@ -223,9 +272,23 @@ export function BureauMessageBody({
     );
   }
 
+  const blocks = splitBlocks(bodyLines);
   return (
-    <div className={`${GRID_COLS} text-[15px] leading-snug`} style={{ color: textColor }}>
-      {renderLines(lines, textColor, senderColor)}
+    <div className="text-[15px] leading-snug" style={{ color: textColor }}>
+      {prefix.length > 0 ? (
+        <div className={GRID_COLS}>{renderLines(prefix, textColor, senderColor)}</div>
+      ) : null}
+      {blocks.map((block, index) => {
+        const alignDots = blockHasDot(block);
+        return (
+          <div
+            key={`b-${index}`}
+            className={`${alignDots ? GRID_COLS_DOT : GRID_COLS}${index > 0 || prefix.length > 0 ? ' mt-1.5' : ''}`}
+          >
+            {renderLines(block, textColor, senderColor, alignDots)}
+          </div>
+        );
+      })}
     </div>
   );
 }

@@ -10,7 +10,7 @@ Messagerie direction → terrain. Un message cible **Tous** ou **une seule zone*
 - Page : [page.tsx](page.tsx)
 - Helpers fil / dates : [conversations.ts](conversations.ts) (`INBOX_CONVERSATION`)
 - Thread : [../../components/messages/MessagesChatThread.tsx](../../components/messages/MessagesChatThread.tsx) — bouton « Messages plus anciens » ; `require_ack` → bouton puis bandeau **Lecture confirmée** (même hauteur)
-- Autos (`source = appli`) : [../../components/messages/BureauMessageBody.tsx](../../components/messages/BureauMessageBody.tsx) — même grille CRM (colonne emoji fixe + label / `:` / valeur, `tabular-nums`, padding chiffres conservé) ; titre hors bulle dès que le corps est structuré (météo / dispos / planning : le corps porte le texte) ; prose DM (`Photo du seau`) garde le titre ; garder `U+FE0F` au parse ; police Inter (body) partout dans la card
+- Autos (`source = appli`) : [../../components/messages/BureauMessageBody.tsx](../../components/messages/BureauMessageBody.tsx) — même grille CRM par bloc (colonne emoji fixe + label / `:` / valeur, `:` et `·` alignés dans le bloc, `tabular-nums`, padding chiffres conservé) ; titre hors bulle dès que le corps est structuré (météo / dispos / planning : le corps porte le texte) ; prose DM (`Photo du seau`) garde le titre ; garder `U+FE0F` au parse ; police Inter (body) partout dans la card
 
 ## Technique
 

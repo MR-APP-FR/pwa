@@ -150,7 +150,7 @@ function companyShort(name: string): string {
 
 function shortMonth(label: string): string {
   const [month] = label.split(" ");
-  return (month ?? label).slice(0, 3);
+  return (month ?? label).slice(0, 3).toUpperCase();
 }
 
 function withPeriod(shortName: string): string {
@@ -693,7 +693,7 @@ function buildHebdoCorps(
       if (!low.length) continue;
       histLines.push(
         `🕘 ${c.name} : ${
-          low.map((h) => `${pctLabel(h.pct).trim()} ${shortMonth(h.label)}`).join(" · ")
+          low.map((h) => `${pctLabel(h.pct)} ${shortMonth(h.label)}`).join(" · ")
         }`,
       );
     }
