@@ -1,10 +1,7 @@
 'use server';
 
 import { requireEmployeeSession } from '../../lib/auth/employee';
-import {
-  PLANNING_ASSIGNED_MESSAGE_TITLE,
-  PLANNING_ASSIGNED_MESSAGE_TITLE_LEGACY,
-} from '../../database/types';
+import { PLANNING_ASSIGNED_MESSAGE_TITLES } from '../../database/types';
 
 /**
  * Marquage lecture / confirmation d'un `staff_message` (B5).
@@ -57,10 +54,7 @@ export async function markUnreadPlanningAssignedRead(): Promise<MessageAckResult
     .from('staff_message')
     .select('id, require_ack')
     .eq('channel', 'staff')
-    .in('titre', [
-      PLANNING_ASSIGNED_MESSAGE_TITLE,
-      PLANNING_ASSIGNED_MESSAGE_TITLE_LEGACY,
-    ])
+    .in('titre', [...PLANNING_ASSIGNED_MESSAGE_TITLES])
     .order('publie_at', { ascending: false })
     .limit(50);
 

@@ -203,7 +203,7 @@ function pickEncourageMessage(weather: WeatherBriefInput): EncourageMessage | nu
 }
 
 export function weatherBriefTitleFr(_weather: WeatherBriefInput): string {
-  return "⚠️ Météo";
+  return "Météo";
 }
 
 export function weatherBriefBodyFr(weather: WeatherBriefInput): string {

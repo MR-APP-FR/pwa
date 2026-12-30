@@ -318,7 +318,7 @@ async function enrichDeclarationMessage(
     .select("id, corps, meta")
     .eq("channel", "bureau")
     .eq("source", "appli")
-    .in("titre", ["⚠️ Déclaration", "Taux de déclaration"])
+    .in("titre", ["Déclaration", "⚠️ Déclaration", "Taux de déclaration"])
     .gte("publie_at", monthStart)
     .lt("publie_at", nextMonth)
     .limit(1);

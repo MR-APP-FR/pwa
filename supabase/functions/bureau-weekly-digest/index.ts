@@ -16,7 +16,7 @@ import {
 } from "../_shared/ai-insight.ts";
 
 /**
- * Hebdo Bureau « qui déclarer » → `ai_insight` + enrich message `⚠️ Hebdo`.
+ * Hebdo Bureau « qui déclarer » → `ai_insight` + enrich message `Hebdo`.
  */
 
 const PAGE = 1000;
@@ -373,7 +373,7 @@ async function enrichHebdoMessage(
     .select("id, corps, meta")
     .eq("channel", "bureau")
     .eq("source", "appli")
-    .eq("titre", "⚠️ Hebdo")
+    .in("titre", ["Hebdo", "⚠️ Hebdo"])
     .gte("publie_at", `${weekStart}T00:00:00+01:00`)
     .lt("publie_at", `${weekEnd}T00:00:00+01:00`)
     .limit(1);

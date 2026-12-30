@@ -10,16 +10,10 @@ import {
 import { createClient } from '../../lib/supabase/client';
 import { useCurrentUser } from './useCurrentUser';
 import type { StaffMessageWithAck } from '../../database/types';
-import {
-  PLANNING_ASSIGNED_MESSAGE_TITLE,
-  PLANNING_ASSIGNED_MESSAGE_TITLE_LEGACY,
-} from '../../database/types';
+import { PLANNING_ASSIGNED_MESSAGE_TITLES } from '../../database/types';
 
 function isPlanningAssignedTitle(titre: string): boolean {
-  return (
-    titre === PLANNING_ASSIGNED_MESSAGE_TITLE ||
-    titre === PLANNING_ASSIGNED_MESSAGE_TITLE_LEGACY
-  );
+  return (PLANNING_ASSIGNED_MESSAGE_TITLES as readonly string[]).includes(titre);
 }
 
 export const STAFF_MESSAGES_PAGE_SIZE = 25;

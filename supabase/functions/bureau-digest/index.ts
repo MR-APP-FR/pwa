@@ -303,6 +303,7 @@ async function upsertBureauMessage(
 ) {
   const resume = splitResume(digestCorps);
   const corps = [
+    "📋 Digest Bureau",
     `📅 Jour : ${formatFrDate(dateIso)}`,
     "",
     resume,

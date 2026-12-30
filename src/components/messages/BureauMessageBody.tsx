@@ -13,6 +13,13 @@ type ParsedLine =
 const EMOJI_PREFIX =
   /^((?:\p{Extended_Pictographic}|\p{Emoji_Presentation})\uFE0F?)/u;
 
+/** Titre / ligne `⚠️ …` : hors affichage (doublon + hors grille). */
+const WARNING_PREFIX_RE = /^⚠\uFE0F?(?:\s|$)/u;
+
+function isWarningBureauLine(text: string): boolean {
+  return WARNING_PREFIX_RE.test(text.replace(/\u00a0/g, ' ').trim());
+}
+
 const FIELD_RE =
   /^((?:\p{Extended_Pictographic}|\p{Emoji_Presentation})\uFE0F?)\s+(.+?)\s*:\s*(.*)$/u;
 
@@ -37,6 +44,7 @@ function isAttenduField(label: string): boolean {
 function parseEmojiLine(raw: string): ParsedLine | null {
   const line = raw.replace(/\u00a0/g, ' ').trim();
   if (!line) return { kind: 'text', text: '' };
+  if (isWarningBureauLine(line)) return null;
 
   const bullet = line.match(BULLET_RE);
   if (bullet) return { kind: 'bullet', text: bullet[1] ?? '' };
@@ -141,7 +149,7 @@ function renderLines(
   return nodes;
 }
 
-/** Corps auto Bureau : grille emoji | label | : | valeur (alignement PWA = CRM). */
+/** Corps auto : grille emoji | label | : | valeur. Titre hors bulle si le corps est structuré. */
 export function BureauMessageBody({
   corps,
   titre,
@@ -159,13 +167,23 @@ export function BureauMessageBody({
 }) {
   const bodyLines = parseBureauMessageBody(corps);
   const prefix: ParsedLine[] = [];
+  const bodyIsStructured = bodyLines.some(
+    (line) => line.kind === 'field' || line.kind === 'headline' || line.kind === 'bullet'
+  );
+  // Corps structuré : l’intitulé est déjà dans le corps. Prose DM : garder le titre.
+  const showTitre =
+    Boolean(titre) &&
+    titre !== corps &&
+    !isWarningBureauLine(titre!) &&
+    (!corps.trim() || !bodyIsStructured);
 
   if (senderEmoji && senderLabel) {
     prefix.push({ kind: 'headline', emoji: senderEmoji, text: senderLabel, size: 'sm' });
   }
 
-  if (titre && titre !== corps) {
+  if (showTitre && titre) {
     const parsedTitre = parseEmojiLine(titre);
+
     if (parsedTitre) {
       if (parsedTitre.kind === 'field') {
         prefix.push({

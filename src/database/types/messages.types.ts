@@ -38,7 +38,13 @@ export interface StaffMessageWithAck extends StaffMessageRow {
 }
 
 /** Titres des messages automatiques / bureau (badges accueil). */
-export const AVAILABILITY_REMINDER_TITLE = '⚠️ Disponibilités';
-export const PLANNING_ASSIGNED_MESSAGE_TITLE = '⚠️ Planning';
-/** Ancien titre planning (messages déjà envoyés / ack). */
+export const AVAILABILITY_REMINDER_TITLE = 'Disponibilités';
+export const PLANNING_ASSIGNED_MESSAGE_TITLE = 'Planning';
+/** Anciens titres planning (messages déjà envoyés / ack). */
 export const PLANNING_ASSIGNED_MESSAGE_TITLE_LEGACY = 'Planning semaine prochaine';
+export const PLANNING_ASSIGNED_MESSAGE_TITLE_WARNING = '⚠️ Planning';
+export const PLANNING_ASSIGNED_MESSAGE_TITLES = [
+  PLANNING_ASSIGNED_MESSAGE_TITLE,
+  PLANNING_ASSIGNED_MESSAGE_TITLE_LEGACY,
+  PLANNING_ASSIGNED_MESSAGE_TITLE_WARNING,
+] as const;

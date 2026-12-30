@@ -476,9 +476,9 @@ async function enrichMonthlyCompareMessage(
   const stub =
     stubLines.length === 4
       ? stubLines.join("\n")
-      : lines.slice(0, 4).join("\n");
+      : lines.filter((l) => !/^📈/.test(l.trim())).slice(0, 4).join("\n");
 
-  const corps = `${stub}\n\n💬 ${resume}`;
+  const corps = `📈 CA mensuel\n${stub}\n\n💬 ${resume}`;
   const nextMeta = {
     ...meta,
     kind: "ca_monthly_compare",
