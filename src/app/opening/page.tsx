@@ -53,7 +53,9 @@ import type { OpeningFormData } from '../../types/form.types';
 import { resolvePannesFromOpening, submitOpeningForm } from './actions';
 import { submitDailyInfo } from '../../lib/actions/daily-info';
 import { isBrowserOffline } from '../../lib/offline';
-import { requestGeolocation } from '../../lib/geolocation';
+import { requestGeolocation, type GeoFix } from '../../lib/geolocation';
+import { evaluateOpeningForce, GEO_CLOSE_MAX_METERS } from '../../lib/geo';
+import { BottomSheetModal } from '../../components/common/BottomSheetModal';
 import { formatMissionDate } from '../../lib/formatDate';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { PageSectionTitle } from '../../components/layout/PageSectionTitle';
@@ -182,10 +184,47 @@ function OpeningContent() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<OpeningFieldError | null>(null);
   const [pending, startTransition] = useTransition();
+  const [geoFix, setGeoFix] = useState<GeoFix | null>(null);
+  const [forceModalOpen, setForceModalOpen] = useState(false);
+  const [forceReasonEmpty, setForceReasonEmpty] = useState(false);
+  const [forceRevealed, setForceRevealed] = useState(false);
 
   useEffect(() => {
-    void requestGeolocation();
-  }, []);
+    let cancelled = false;
+    void requestGeolocation().then((fix) => {
+      if (!cancelled) setGeoFix(fix);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [mission?.site_id, missionDateIso]);
+
+  const forceCheck = evaluateOpeningForce({
+    anchorLatitude: mission?.site_details?.latitude,
+    anchorLongitude: mission?.site_details?.longitude,
+    clientLatitude: geoFix?.ok ? geoFix.latitude : null,
+    clientLongitude: geoFix?.ok ? geoFix.longitude : null,
+  });
+  const isFar = geoFix?.ok === true && forceCheck.distanceM != null;
+  const geoDenied = geoFix?.ok === false && geoFix.error === 'denied';
+  const geoTimeout = geoFix?.ok === false && geoFix.error === 'timeout';
+  const needsForceUi = forceRevealed || isFar;
+  const remarqueTrim = form.observations.trim();
+  const remarqueMissing = remarqueTrim.length === 0;
+  const forceModalTitleKey = isFar
+    ? 'forms.opening.forceReasonLabelFar'
+    : forceCheck.geoFailed
+      ? geoDenied
+        ? 'forms.opening.forceReasonLabelGeoDenied'
+        : 'forms.opening.forceReasonLabelGeo'
+      : 'forms.opening.forceReasonLabelFar';
+  const forceModalHintKey = isFar
+    ? 'forms.opening.forceReasonHintFar'
+    : geoDenied
+      ? 'forms.opening.forceReasonHintGeoDenied'
+      : geoTimeout
+        ? 'forms.opening.forceReasonHintGeoTimeout'
+        : 'forms.opening.forceReasonHintGeo';
 
   useEffect(() => {
     if (!existingOpening || hydratedRef.current) return;
@@ -425,6 +464,33 @@ function OpeningContent() {
       }
     }
 
+    if (needsForceUi) {
+      setForceReasonEmpty(false);
+      setForceModalOpen(true);
+      return;
+    }
+
+    startOpeningSubmit(null);
+  }
+
+  function handleForceConfirm() {
+    const reason = remarqueTrim;
+    if (reason.length === 0) {
+      setForceReasonEmpty(true);
+      return;
+    }
+    setForceReasonEmpty(false);
+    startOpeningSubmit(reason);
+  }
+
+  function startOpeningSubmit(reason: string | null) {
+    if (!mission) return;
+
+    let chronoSeconds: number | null = null;
+    if (showChrono) {
+      chronoSeconds = durationToSeconds(chrono);
+    }
+
     const fd = new FormData();
     fd.set('siteId', String(mission.site_id));
     fd.set('date', `${mission.year}-${pad2(mission.month)}-${pad2(mission.day)}`);
@@ -446,22 +512,24 @@ function OpeningContent() {
       fd.set('affaires', JSON.stringify(monday.affaires));
     }
     fd.set('fondCaisse100', form.fondDeCaisse100 ? '1' : '0');
-    fd.set(
-      'observations',
-      buildObservationsWithJustifications(form.observations, [
-        { label: fondDeCaisseLabel, value: form.fondDeCaisse100, justification: fondDeCaisseJustification },
-        { label: t('forms.dailyInfo.nettoyageVeille'), value: nettoyageVeille, justification: nettoyageVeilleJustification },
-        ...(showMusiqueDisney
-          ? [{ label: t('forms.dailyInfo.musiqueDisney'), value: musiqueDisney, justification: musiqueDisneyJustification }]
-          : []),
-      ]),
-    );
+    const observations = buildObservationsWithJustifications(form.observations, [
+      { label: fondDeCaisseLabel, value: form.fondDeCaisse100, justification: fondDeCaisseJustification },
+      { label: t('forms.dailyInfo.nettoyageVeille'), value: nettoyageVeille, justification: nettoyageVeilleJustification },
+      ...(showMusiqueDisney
+        ? [{ label: t('forms.dailyInfo.musiqueDisney'), value: musiqueDisney, justification: musiqueDisneyJustification }]
+        : []),
+    ]);
+    fd.set('observations', observations);
+    if (reason) fd.set('forceReason', reason);
 
     const date = `${mission.year}-${pad2(mission.month)}-${pad2(mission.day)}`;
+    const siteLat = mission.site_details?.latitude;
+    const siteLng = mission.site_details?.longitude;
 
     startTransition(async () => {
       try {
         const geo = await requestGeolocation();
+        setGeoFix(geo);
         if (geo.ok) {
           fd.set('clientLat', String(geo.latitude));
           fd.set('clientLng', String(geo.longitude));
@@ -470,7 +538,25 @@ function OpeningContent() {
           fd.set('clientGeoError', geo.error);
         }
 
+        const check = evaluateOpeningForce({
+          anchorLatitude: siteLat,
+          anchorLongitude: siteLng,
+          clientLatitude: geo.ok ? geo.latitude : null,
+          clientLongitude: geo.ok ? geo.longitude : null,
+        });
+        if (check.needsForce) {
+          const trimmed = (reason ?? remarqueTrim).trim();
+          if (trimmed.length === 0) {
+            setForceRevealed(true);
+            setForceReasonEmpty(false);
+            setForceModalOpen(true);
+            return;
+          }
+          fd.set('forceReason', trimmed);
+        }
+
         const result = await submitOpeningForm(fd);
+        setForceModalOpen(false);
         if (!result.ok) {
           if (result.code === 'chrono_retry') {
             setChronoOutOfRangeAttempts((n) => Math.max(n, 1));
@@ -567,6 +653,7 @@ function OpeningContent() {
   }
 
   return (
+    <>
     <FormScrollLayout
       footer={
         <div className="px-5 py-4" style={{ backgroundColor: colors.BG_SECONDARY }}>
@@ -592,8 +679,13 @@ function OpeningContent() {
                 disabled={pending}
                 aria-disabled={!isFormValid || pending}
                 className={`w-full py-4 text-base${!isFormValid && !pending ? ' opacity-45' : ''}`}
+                style={needsForceUi ? { backgroundColor: colors.DANGER } : undefined}
               >
-                {pending ? '...' : t('forms.opening.submit')}
+                {pending
+                  ? '...'
+                  : needsForceUi
+                    ? t('forms.opening.forceSubmit')
+                    : t('forms.opening.submit')}
               </PrimaryButton>
             </>
           )}
@@ -617,6 +709,35 @@ function OpeningContent() {
         )}
         <div className="space-y-4 px-5 pb-5 pt-3">
         {isLocked && <FormLockedBanner label={t('forms.opening.lockedBanner')} />}
+        {!isLocked && needsForceUi && forceCheck.distanceM != null && (
+          <div
+            className="rounded-xl border px-3 py-2.5 text-sm font-semibold"
+            style={{
+              borderColor: colors.DANGER,
+              color: colors.DANGER,
+              backgroundColor: colors.ACCENT_RED_MUTED,
+            }}
+            role="status"
+          >
+            {t('forms.opening.forceFar', {
+              meters: String(forceCheck.distanceM),
+              max: String(GEO_CLOSE_MAX_METERS),
+            })}
+          </div>
+        )}
+        {!isLocked && needsForceUi && forceCheck.geoFailed && (
+          <div
+            className="rounded-xl border px-3 py-2.5 text-sm font-semibold"
+            style={{
+              borderColor: colors.DANGER,
+              color: colors.DANGER,
+              backgroundColor: colors.ACCENT_RED_MUTED,
+            }}
+            role="status"
+          >
+            {t('forms.opening.forceGeoFailed')}
+          </div>
+        )}
         <div className="card-surface space-y-5 px-5 py-5">
           <FormSection title={t('forms.opening.sectionCounts')}>
             <FormNumberInput
@@ -970,7 +1091,7 @@ function OpeningContent() {
           </div>
         </div>
 
-        {submitError && (
+        {submitError && !forceModalOpen && (
           <div
             className="rounded-xl border px-3 py-2.5 text-sm"
             style={{ borderColor: colors.DANGER, color: colors.DANGER, backgroundColor: colors.ACCENT_RED_MUTED }}
@@ -981,6 +1102,49 @@ function OpeningContent() {
         </div>
       </div>
     </FormScrollLayout>
+    <BottomSheetModal
+      isOpen={forceModalOpen}
+      onClose={() => setForceModalOpen(false)}
+      colors={colors}
+      title={t(forceModalTitleKey)}
+      titleId="opening-force-reason-title"
+      closeAriaLabel={t('common.cancel')}
+      doneLabel={t('forms.opening.forceSubmit')}
+      hideDoneButton
+    >
+      <p className="mb-3 text-sm leading-relaxed" style={{ color: colors.TEXT_SECONDARY }}>
+        {t(forceModalHintKey, {
+          meters:
+            forceCheck.distanceM != null
+              ? String(forceCheck.distanceM)
+              : String(GEO_CLOSE_MAX_METERS),
+        })}
+      </p>
+      <p className="mb-3 text-sm" style={{ color: colors.TEXT_PRIMARY }}>
+        {remarqueTrim
+          ? t('forms.opening.forceReasonUsesRemarque')
+          : t('forms.opening.forceReasonNeedRemarque')}
+      </p>
+      {forceReasonEmpty && (
+        <p className="mt-2 text-sm font-semibold" style={{ color: colors.DANGER }} role="alert">
+          {t('forms.opening.forceReasonError')}
+        </p>
+      )}
+      {submitError && (
+        <p className="mt-2 text-sm" style={{ color: colors.DANGER }} role="alert">
+          {submitError}
+        </p>
+      )}
+      <PrimaryButton
+        onClick={handleForceConfirm}
+        disabled={pending || remarqueMissing}
+        className="mt-4 w-full py-3.5 text-base"
+        style={{ backgroundColor: colors.DANGER }}
+      >
+        {pending ? '...' : t('forms.opening.forceSubmit')}
+      </PrimaryButton>
+    </BottomSheetModal>
+    </>
   );
 }
 

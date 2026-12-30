@@ -181,12 +181,21 @@ export async function submitClosingForm(formData: FormData): Promise<SubmitClosi
 
   const parkingRequired = await siteRequiresParkingPhoto(supabase, siteId);
   const parkingPhotoRaison = nullableText(formData, 'parkingPhotoRaison');
+  const carteParkingRaw = formData.get('carteParking');
+  const carteParking =
+    carteParkingRaw === '1' ? true : carteParkingRaw === '0' ? false : null;
   if (parkingRequired) {
+    if (carteParking == null) {
+      return { ok: false, error: 'Indique si la carte parking est dans la caisse.' };
+    }
     const hasParkingPhoto = parkingPhoto instanceof File && parkingPhoto.size > 0;
-    if (!hasParkingPhoto && !parkingPhotoRaison) {
+    if (carteParking && !hasParkingPhoto) {
+      return { ok: false, error: 'Photo de la carte parking rangée manquante.' };
+    }
+    if (!carteParking && !parkingPhotoRaison) {
       return {
         ok: false,
-        error: 'Photo de la carte parking rangée manquante (ou indique pourquoi).',
+        error: 'Carte parking absente : indique pourquoi dans la Remarque.',
       };
     }
     if (hasParkingPhoto && !isPhotoSource(parkingPhotoSourceRaw)) {
@@ -203,7 +212,7 @@ export async function submitClosingForm(formData: FormData): Promise<SubmitClosi
     return { ok: false, error: 'Montant confiserie invalide.' };
   }
 
-  const [{ data: siteRow }, { data: openingRow }, { data: siteInfosRow }, { data: dayHoursRow }] =
+  const [{ data: siteRow }, { data: openingRow }, { data: siteInfosRow }, { data: dayHoursRow }, { data: dailyRow }] =
     await Promise.all([
       supabase.from('site').select('latitude, longitude').eq('id', siteId).maybeSingle(),
       supabase
@@ -214,6 +223,7 @@ export async function submitClosingForm(formData: FormData): Promise<SubmitClosi
         .maybeSingle(),
       supabase.from('site_infos').select('heures_semaine').eq('site_id', siteId).maybeSingle(),
       supabase.from('site_day_hours').select('ouvre, ferme').eq('site_id', siteId).eq('day', date).maybeSingle(),
+      supabase.from('daily_info').select('carte_parking').eq('site_id', siteId).eq('date', date).maybeSingle(),
     ]);
 
   const deadline = getExpectedClosingDeadline(
@@ -253,8 +263,10 @@ export async function submitClosingForm(formData: FormData): Promise<SubmitClosi
     geoRequiredLongitude: optionalCoordFromDb(openingRow?.client_lng, -180, 180),
   });
 
+  const parkingLost = parkingRequired && dailyRow?.carte_parking === true && carteParking === false;
+  const needsForce = forceCheck.needsForce || parkingLost;
   const forceReason = nullableText(formData, 'forceReason');
-  if (forceCheck.needsForce) {
+  if (needsForce) {
     if (!forceReason) {
       return {
         ok: false,
@@ -371,6 +383,7 @@ export async function submitClosingForm(formData: FormData): Promise<SubmitClosi
         photo_url: photoPath,
         photo_source: photoSourceRaw,
         photo_captured_at: photoCapturedAtIso,
+        ...(parkingRequired ? { carte_parking: carteParking } : {}),
         ...(parkingPhotoPath != null
           ? {
               photo_parking_url: parkingPhotoPath,
@@ -401,10 +414,11 @@ export async function submitClosingForm(formData: FormData): Promise<SubmitClosi
             }),
         checklist: parseChecklist(formData),
         avis_google_count: nullableNumber(formData, 'avisGoogleCount') ?? 0,
-        force_reason: forceCheck.needsForce ? forceReason : null,
+        force_reason: needsForce ? forceReason : null,
         force_early: Boolean(forceCheck.needsForce && forceCheck.early),
         force_distance_m: forceCheck.needsForce ? forceCheck.distanceM : null,
         force_geo_failed: Boolean(forceCheck.needsForce && forceCheck.geoFailed),
+        force_parking_lost: Boolean(parkingLost),
         force_client_lat: forceCheck.needsForce && !forceCheck.geoFailed ? clientLat : null,
         force_client_lng: forceCheck.needsForce && !forceCheck.geoFailed ? clientLng : null,
         ...(clientLat != null && clientLng != null
@@ -427,7 +441,7 @@ export async function submitClosingForm(formData: FormData): Promise<SubmitClosi
     return { ok: false, error: `Enregistrement closing_form a échoué : ${error.message}` };
   }
 
-  if (forceCheck.needsForce && forceReason) {
+  if (needsForce && forceReason) {
     const { error: rpcError } = await supabase.rpc('report_forced_closing_to_bureau', {
       p_site_id: siteId,
       p_date: date,
@@ -437,11 +451,40 @@ export async function submitClosingForm(formData: FormData): Promise<SubmitClosi
       p_geo_failed: forceCheck.geoFailed,
       p_client_lat: forceCheck.geoFailed ? null : (clientLat ?? null),
       p_client_lng: forceCheck.geoFailed ? null : (clientLng ?? null),
+      p_parking_lost: parkingLost,
     });
     if (rpcError) {
       return {
         ok: false,
         error: `Fermeture enregistrée, mais l'alerte bureau a échoué : ${rpcError.message}`,
+      };
+    }
+  }
+
+  if (parkingRequired && carteParking != null) {
+    const { error: rpcError } = await supabase.rpc('report_closing_parking_card', {
+      p_site_id: siteId,
+      p_date: date,
+      p_present: carteParking,
+    });
+    if (rpcError) {
+      return {
+        ok: false,
+        error: `Fermeture enregistrée, mais l'alerte carte parking a échoué : ${rpcError.message}`,
+      };
+    }
+  }
+
+  if (!nettoyageFait) {
+    const { error: rpcError } = await supabase.rpc('report_closing_nettoyage_skipped', {
+      p_site_id: siteId,
+      p_date: date,
+      p_reason: nettoyageRaison,
+    });
+    if (rpcError) {
+      return {
+        ok: false,
+        error: `Fermeture enregistrée, mais l'alerte nettoyage a échoué : ${rpcError.message}`,
       };
     }
   }

@@ -21,7 +21,7 @@ function isWarningBureauLine(text: string): boolean {
 }
 
 const FIELD_RE =
-  /^((?:\p{Extended_Pictographic}|\p{Emoji_Presentation})\uFE0F?)\s+(.+?)\s*:\s*(.*)$/u;
+  /^((?:\p{Extended_Pictographic}|\p{Emoji_Presentation})\uFE0F?)\s+(.+?)\s*:\s?(.*)$/u;
 
 const HEADLINE_RE =
   /^((?:\p{Extended_Pictographic}|\p{Emoji_Presentation})\uFE0F?)\s+(.*)$/u;
@@ -53,7 +53,7 @@ function parseEmojiLine(raw: string): ParsedLine | null {
   if (field) {
     const emoji = field[1] ?? '';
     const label = (field[2] ?? '').replace(/\s+/g, ' ').trim();
-    const value = (field[3] ?? '').replace(/^\s+/, '');
+    const value = (field[3] ?? '').replace(/\s+$/, '');
     if (isAttenduField(label)) return null;
     return { kind: 'field', emoji, label, value };
   }
@@ -141,7 +141,7 @@ function renderLines(
       <span key={`fc-${i}`} className="text-center" style={{ color: textColor }}>
         :
       </span>,
-      <span key={`fv-${i}`} className="min-w-0 break-words" style={{ color: textColor }}>
+      <span key={`fv-${i}`} className="min-w-0 break-words whitespace-pre-wrap tabular-nums" style={{ color: textColor }}>
         {line.value || '\u00a0'}
       </span>
     );

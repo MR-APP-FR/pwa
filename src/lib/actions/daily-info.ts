@@ -184,6 +184,17 @@ export async function submitDailyInfo(
         error: `Info-jour enregistrée, mais l'alerte carte parking a échoué : ${rpcError.message}`,
       };
     }
+  } else if (input.carteParking === true) {
+    const { error: rpcError } = await supabase.rpc('report_parking_card_present', {
+      p_site_id: input.siteId,
+      p_date: input.date,
+    });
+    if (rpcError) {
+      return {
+        ok: false,
+        error: `Info-jour enregistrée, mais l'alerte carte parking a échoué : ${rpcError.message}`,
+      };
+    }
   }
 
   // Vision photo nettoyage veille (fire-and-forget) si déclaré Non.

@@ -1,6 +1,7 @@
 'use server';
 
 import { requireEmployeeSession } from '../../lib/auth/employee';
+import { evaluateOpeningForce } from '../../lib/geo';
 import { dateIsoToJourSemaineKey } from '../../lib/parisTime';
 import {
   CHRONO_WEEKDAY_KEY,
@@ -173,6 +174,36 @@ export async function submitOpeningForm(formData: FormData): Promise<SubmitOpeni
     };
   }
 
+  const { data: siteRow } = await session.supabase
+    .from('site')
+    .select('latitude, longitude')
+    .eq('id', parsed.siteId)
+    .maybeSingle();
+
+  const forceCheck = evaluateOpeningForce({
+    anchorLatitude: siteRow?.latitude,
+    anchorLongitude: siteRow?.longitude,
+    clientLatitude: parsed.clientLat,
+    clientLongitude: parsed.clientLng,
+  });
+
+  const forceReasonRaw = formData.get('forceReason');
+  const forceReason =
+    typeof forceReasonRaw === 'string' && forceReasonRaw.trim().length > 0
+      ? forceReasonRaw.trim()
+      : parsed.observations;
+  if (forceCheck.needsForce) {
+    if (!forceReason) {
+      return {
+        ok: false,
+        error: 'Indique une raison pour forcer l\'ouverture.',
+      };
+    }
+    if (forceReason.length > 500) {
+      return { ok: false, error: 'Raison trop longue (500 caractères max).' };
+    }
+  }
+
   // Upsert idempotent : une seule ligne par (site, jour) — modèle arbitré le
   // 2026-08-18 (audit §Lot 1). Le dernier soumetteur (teneur ou double) devient
   // user_id ; ça évite l'échec 23505 du second teneur d'un binôme.
@@ -202,6 +233,13 @@ export async function submitOpeningForm(formData: FormData): Promise<SubmitOpeni
         ...(parsed.chronoSeconds != null ? { chrono_seconds: parsed.chronoSeconds } : {}),
         ...(parsed.panneaux != null ? { panneaux: parsed.panneaux } : {}),
         ...(parsed.affaires != null ? { affaires: parsed.affaires } : {}),
+        force_reason: forceCheck.needsForce ? forceReason : null,
+        force_distance_m: forceCheck.needsForce ? forceCheck.distanceM : null,
+        force_geo_failed: Boolean(forceCheck.needsForce && forceCheck.geoFailed),
+        force_client_lat:
+          forceCheck.needsForce && !forceCheck.geoFailed ? parsed.clientLat : null,
+        force_client_lng:
+          forceCheck.needsForce && !forceCheck.geoFailed ? parsed.clientLng : null,
       },
       { onConflict: 'site_id,date' },
     )
@@ -210,6 +248,24 @@ export async function submitOpeningForm(formData: FormData): Promise<SubmitOpeni
 
   if (error) {
     return { ok: false, error: `Enregistrement opening_form a échoué : ${error.message}` };
+  }
+
+  if (forceCheck.needsForce && forceReason) {
+    const { error: rpcError } = await session.supabase.rpc('report_forced_opening_to_bureau', {
+      p_site_id: parsed.siteId,
+      p_date: parsed.date,
+      p_reason: forceReason,
+      p_distance_m: forceCheck.distanceM,
+      p_geo_failed: forceCheck.geoFailed,
+      p_client_lat: forceCheck.geoFailed ? null : (parsed.clientLat ?? null),
+      p_client_lng: forceCheck.geoFailed ? null : (parsed.clientLng ?? null),
+    });
+    if (rpcError) {
+      return {
+        ok: false,
+        error: `Ouverture enregistrée, mais l'alerte bureau a échoué : ${rpcError.message}`,
+      };
+    }
   }
 
   if (chronoOutOfRange && parsed.chronoSeconds != null) {

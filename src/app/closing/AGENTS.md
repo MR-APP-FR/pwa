@@ -2,7 +2,7 @@
 
 ## Métier
 
-Fin de journée : chiffres caisse, checklist, photo télécollecte, enveloppe, GPS ancré sur le **GPS habituel du manège** (`site.latitude/longitude`, pas l’ouverture du jour). Ordre UI : **Remarques** (seule case libre-texte, en tête) → **Rémunération** (recette / CB / confiserie si site / enfants / payes / frais) → **Points caisse** → **Tickets** → … → **Nettoyage & photo** (seau + télécollecte). Pas de sous-champs « raison » : frais > 0, parking sans photo, nettoyage = non, et forçage réutilisent `observations` (copié en `frais_raison` / `photo_parking_raison` / `nettoyage_raison` / `force_reason` à la soumission). Nettoyage : `nettoyage_fait` + photo seau si oui. Frais déduits du calcul enveloppe. Fermeture forcée alerte Bureau ; bannières PWA pour **chaque** motif actif. Heure effective = `site_day_hours.ferme` du jour sinon `heures_semaine.ferme`.
+Fin de journée : chiffres caisse, checklist, photo télécollecte, enveloppe, GPS ancré sur le **GPS habituel du manège** (`site.latitude/longitude`, pas l’ouverture du jour). Ordre UI : **Remarques** (seule case libre-texte, en tête) → **Rémunération** (recette / CB / confiserie si site / enfants / payes / frais) → **Points caisse** → **Tickets** → … → **Nettoyage & photo** (seau + télécollecte). Pas de sous-champs « raison » : frais > 0, parking soir = Non, nettoyage = non, et forçage réutilisent `observations` (copié en `frais_raison` / `photo_parking_raison` / `nettoyage_raison` / `force_reason` à la soumission). Nettoyage : `nettoyage_fait` + photo seau si oui. Frais déduits du calcul enveloppe. Fermeture forcée alerte Bureau ; bannières PWA pour **chaque** motif actif. Heure effective = `site_day_hours.ferme` du jour sinon `heures_semaine.ferme`.
 
 ## Écran
 
@@ -24,7 +24,7 @@ Fin de journée : chiffres caisse, checklist, photo télécollecte, enveloppe, G
 | Forçage UX | Modale confirme ; motif = Remarque en tête (pas de 2ᵉ textarea) ; titres / hints distincts (i18n `forceReason*`) |
 | Deadline | [../../lib/parisTime.ts](../../lib/parisTime.ts) `getExpectedClosingDeadline` (`ferme`) |
 | Photo | Storage `telecollecte-photos` — path en DB (`photo_url`, `photo_parking_url`, `photo_seau_url`) |
-| Parking | Si `site_infos.carte_parking` : photo carte **ou** Remarque → `photo_parking_raison` |
+| Parking | Si `site_infos.carte_parking` : question soir `closing_form.carte_parking` ; Oui → photo ; Non → Remarque → `photo_parking_raison`. Présente le matin + absente le soir → fermeture forcée `force_parking_lost` |
 | Confiserie | Si `site_infos.stand_confiserie` : champ `closing_form.confiserie` → sync `data.confiserie` |
 | Partenaire | `partner_user_id` depuis `planning.double_id` |
 | Trigger aval | `sync_closing_form_to_data` → table `data` (CA + confiserie CRM) |
@@ -32,8 +32,11 @@ Fin de journée : chiffres caisse, checklist, photo télécollecte, enveloppe, G
 ## Transverse
 
 - CRM lit fermeture + CA agrégé + frais dans preview PWA ; même formule enveloppe [`closing-enveloppe.ts`](../../../admin-desktop-app/lib/utils/closing-enveloppe.ts).
-- Message Bureau auto si fermeture forcée (RPC) : titre `Fermeture`, corps `🔒 Fermeture forcée` + Site/Teneur/Date/Raison/`🕒 Heure de fermeture`. Motifs techniques (early / distance / GPS) dans `meta` — la card CRM affiche **tous** les motifs actifs (pas un seul).
-- Vision `fail` (Edge `closing-vision`) : DM + push à l’auteur de la fermeture — seau (variantes globales, 1re = wording Kevin « seau d’eau sale / y a-t-il eu un souci ») ; parking (texte selon `daily_info.carte_parking` ce matin). Idempotent `meta.kind` site × jour.
+- Message Bureau auto si fermeture forcée (RPC) : titre `Fermeture`, corps `🔒 Fermeture forcée` + Site/Teneur/Date/Raison/`🕒 Heure de fermeture`. Motifs techniques (early / distance / GPS / carte parking) dans `meta` — la card CRM affiche **tous** les motifs actifs. Pas de notif à la teneuse.
+- Nettoyage Non → RPC `report_closing_nettoyage_skipped` (Bureau).
+- Parking soir → RPC `report_closing_parking_card` : Bureau selon matin/soir ; perdue dans la journée → DM à qui a ouvert ; retrouvée → Bureau. Dès qu’elle est retrouvée, plus de relance.
+- Vision `fail` (Edge `closing-vision`) : DM + push à l’auteur **et** Bureau. Skip vision parking si carte soir = Non.
+- Cron Edge `closing-late` : 30 min après `ferme`, sans `closing_form` et hors `planning.closed` → push + Bureau.
 
 ## Ne pas casser
 

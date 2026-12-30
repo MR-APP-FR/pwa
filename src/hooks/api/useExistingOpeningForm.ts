@@ -21,7 +21,7 @@ export function useExistingOpeningForm(siteId: number | undefined, dateIso: stri
         supabase
           .from('opening_form')
           .select(
-            'id, site_id, user_id, date, feuilles_de_jour, tickets_ouverture, fond_caisse_100, observations, submitted_at, client_lat, client_lng, chrono_seconds, panneaux, affaires',
+            'id, site_id, user_id, date, feuilles_de_jour, tickets_ouverture, fond_caisse_100, observations, submitted_at, client_lat, client_lng, chrono_seconds, panneaux, affaires, force_reason, force_distance_m, force_geo_failed',
           )
           .eq('site_id', siteId)
           .eq('date', dateIso)

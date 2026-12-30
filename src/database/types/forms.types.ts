@@ -46,6 +46,11 @@ export interface OpeningFormRow {
   chrono_seconds: number | null;
   panneaux: OpeningPanneaux | null;
   affaires: OpeningAffaires | null;
+  force_reason: string | null;
+  force_distance_m: number | null;
+  force_geo_failed: boolean;
+  force_client_lat: number | null;
+  force_client_lng: number | null;
 }
 
 export interface OpeningLateAlertRow {
@@ -90,6 +95,8 @@ export interface ClosingFormRow {
   photo_parking_captured_at: string | null;
   /** Justification si photo parking impossible. */
   photo_parking_raison: string | null;
+  /** Carte parking présente à la fermeture. */
+  carte_parking: boolean | null;
   /** CA confiserie du jour. */
   confiserie: string | null;
   nettoyage_fait: boolean | null;
@@ -101,6 +108,7 @@ export interface ClosingFormRow {
   force_early: boolean;
   force_distance_m: number | null;
   force_geo_failed: boolean;
+  force_parking_lost: boolean;
   force_client_lat: number | null;
   force_client_lng: number | null;
   client_lat: number | null;

@@ -128,7 +128,7 @@ export const INTERVENTION_EDT_WEEK_PROMPT_VERSION = 2;
 export const CLOSING_VISION_SEAU_PROMPT_VERSION = 2;
 export const CLOSING_VISION_PARKING_PROMPT_VERSION = 1;
 export const OPENING_VISION_NETTOYAGE_PROMPT_VERSION = 1;
-export const BUREAU_WEEKLY_DECLARATION_PROMPT_VERSION = 2;
+export const BUREAU_WEEKLY_DECLARATION_PROMPT_VERSION = 5;
 export const TERRAIN_FORMS_WEEK_PROMPT_VERSION = 1;
 export const SUGGESTIONS_CLUSTER_PROMPT_VERSION = 1;
 
@@ -866,31 +866,34 @@ export function openingVisionNettoyageUser(siteId: number, dateIso: string): str
 
 export const BUREAU_WEEKLY_DECLARATION_SYSTEM = [
   "Tu es l'assistant direction Ravoire (parcs / manèges FR).",
-  "Tu proposes qui relancer cette semaine pour la déclaration On/Off, en français clair.",
+  "Objectif 100 % URSSAF. Alerte seulement si une société est sous alertPct (90).",
+  "90 % et plus : pas d'alerte, même si ce n'est pas 100 %.",
+  "Texte très court. Pas de répétition. Pas de « Je propose ».",
   "",
-  "DONNÉES (JSON) : n'invente aucun nom hors candidates[] :",
-  "- weekStart, label",
-  "- candidates[] : { name, categoryLabel, availableDays, plannedDays, motif }",
-  "  motif déjà en français (ex. « Off non déclaré », « dispos oui, peu planifié »)",
-  "- counts",
+  "DONNÉES (JSON) : n'invente aucun nom hors candidates[], aucun % hors companies[] :",
+  "- month.alertPct, month.useCurrentPace, month.phase",
+  "- companies[] : name, pct, projectedPct, atRisk, history",
+  "- alerts[] déjà filtrées sous 90 %",
+  "- candidates[] : name, companies, sites",
   "",
   DIGEST_OUTPUT_SHELL,
   "",
-  BUREAU_DIGEST_LEXICON,
+  "Phrase résumé : 2 noms max + 1 société sous 90 % s'il y en a.",
+  "Ex. : « Déclarer Marie D. et Paul R. LBH : 57 % en nov. »",
   "",
-  "Blocs après <<<DETAIL>>> (exactement 3) :",
+  "Blocs après <<<DETAIL>>> (exactement 4), lignes courtes :",
+  "",
+  "**Sociétés**",
+  "1 ligne / société. Début/milieu : % actuel + oct/nov. Fin : % actuel → projection.",
+  "",
+  "**Alertes**",
+  "Seulement alerts[], ou RAS. Jamais alerter une société à 90 % ou plus.",
   "",
   "**Priorité**",
-  "⚠️ Prénom Nom · motif en français clair   max 6",
-  "Recopie / reformule le champ motif (jamais OffOk, DisPeu, Off+dispos…).",
-  "Ex. : « Rocco MILLIOT · Off non déclaré »",
-  "Ex. : « Sweden SAVATIER · dispos oui, peu planifié (5 dispo / 1 planifié) »",
-  "",
-  "**Dispos**",
-  "1 à 3 lignes sur les jours de disponibilité peu utilisés, ou RAS",
+  "Max 6 : Prénom N. · société · manège",
   "",
   "**Message**",
-  "1 phrase WhatsApp avec un vrai prénom de candidates[]",
+  "1 phrase déclaration On/Off, vrai prénom. Pas de feuilles, tickets, ouverture.",
 ].join("\n");
 
 export function bureauWeeklyDeclarationUser(
@@ -903,7 +906,7 @@ export function bureauWeeklyDeclarationUser(
     "Snapshot JSON :",
     snapshotJson,
     "",
-    "Rédige le digest (phrase, <<<DETAIL>>>, 3 blocs). Pas de A)/B)/C).",
+    "Rédige le digest (phrase avec des noms, <<<DETAIL>>>, 4 blocs). Pas de A)/B)/C).",
   ].join("\n");
 }
 

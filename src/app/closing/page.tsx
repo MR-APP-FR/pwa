@@ -13,6 +13,7 @@ import { PannesSection, buildPannesDetail, type SujetReasons } from '../../compo
 import { useSujets } from '../../hooks/api/useSujets';
 import { useMissionForms } from '../../hooks/api/useMissionForms';
 import { useExistingClosingForm } from '../../hooks/api/useExistingClosingForm';
+import { useExistingOpeningForm } from '../../hooks/api/useExistingOpeningForm';
 import { useTelecollecteSignedUrl } from '../../hooks/api/useTelecollecteSignedUrl';
 import { useSiteClosingChecklist,
   type ClosingChecklistItemKey,
@@ -200,6 +201,8 @@ function ClosingContent() {
     mission?.site_id,
     missionDateIso,
   );
+  const { data: openingBundle } = useExistingOpeningForm(mission?.site_id, missionDateIso);
+  const morningCarteParking = openingBundle?.dailyInfo?.carte_parking ?? null;
   const isLocked = existingClosing != null;
   const hydratedRef = useRef(false);
 
@@ -239,6 +242,7 @@ function ClosingContent() {
 
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [parkingPhoto, setParkingPhoto] = useState<CapturedPhoto | null>(null);
+  const [carteParkingSoir, setCarteParkingSoir] = useState<boolean | null>(null);
   const [nettoyageFait, setNettoyageFait] = useState<boolean | null>(null);
   const [nettoyageRaison, setNettoyageRaison] = useState('');
   const [seauPhoto, setSeauPhoto] = useState<CapturedPhoto | null>(null);
@@ -248,6 +252,7 @@ function ClosingContent() {
     | ClosingFieldKey
     | 'photo'
     | 'parkingPhoto'
+    | 'carteParkingSoir'
     | 'nettoyageFait'
     | 'nettoyageRaison'
     | 'seauPhoto'
@@ -309,6 +314,10 @@ function ClosingContent() {
     );
     setNettoyageFait(existingClosing.nettoyage_fait);
     setNettoyageRaison(existingClosing.nettoyage_raison ?? '');
+    setCarteParkingSoir(
+      existingClosing.carte_parking ??
+        (existingClosing.photo_parking_url ? true : existingClosing.photo_parking_raison ? false : null),
+    );
     setEnvelopeConfirmed(true);
   }, [existingClosing, missionId]);
 
@@ -365,14 +374,18 @@ function ClosingContent() {
   // Avant l'échéance (`ferme`) on laisse remplir le formulaire : la
   // validation classique attend l'heure. « Forcer » seulement si trop loin,
   // GPS KO déjà révélé, ou choix explicite de fermer le site plus tôt.
-  const needsForceUi = forceRevealed || isFar;
+  const parkingLostForce =
+    showParkingPhoto && carteParkingSoir === false && morningCarteParking === true;
+  const needsForceUi = forceRevealed || isFar || parkingLostForce;
   const forceModalTitleKey = isFar
     ? 'forms.closing.forceReasonLabelFar'
     : forceCheck.geoFailed
       ? geoDenied
         ? 'forms.closing.forceReasonLabelGeoDenied'
         : 'forms.closing.forceReasonLabelGeo'
-      : 'forms.closing.forceReasonLabelEarly';
+      : parkingLostForce
+        ? 'forms.closing.forceReasonLabelParking'
+        : 'forms.closing.forceReasonLabelEarly';
   const forceModalHintKey = isFar
     ? 'forms.closing.forceReasonHintFar'
     : forceCheck.geoFailed
@@ -381,9 +394,13 @@ function ClosingContent() {
         : geoTimeout
           ? 'forms.closing.forceReasonHintGeoTimeout'
           : 'forms.closing.forceReasonHintGeo'
-      : 'forms.closing.forceReasonHintEarly';
+      : parkingLostForce
+        ? 'forms.closing.forceReasonHintParking'
+        : 'forms.closing.forceReasonHintEarly';
   const parkingSatisfied =
-    !showParkingPhoto || parkingPhoto !== null || !remarqueMissing;
+    !showParkingPhoto ||
+    (carteParkingSoir === true && parkingPhoto !== null) ||
+    (carteParkingSoir === false && !remarqueMissing);
   const nettoyageSatisfied =
     nettoyageFait === null
       ? false
@@ -392,7 +409,7 @@ function ClosingContent() {
         : !remarqueMissing;
   const remarqueRequired =
     fraisNeedsRemarque ||
-    (showParkingPhoto && parkingPhoto === null) ||
+    (showParkingPhoto && carteParkingSoir === false) ||
     nettoyageFait === false;
 
   const formValid =
@@ -413,7 +430,13 @@ function ClosingContent() {
     if (photoFile === null || form.telecollectePhotoSource === null) {
       items.push(t('forms.closing.telecollectePhoto'));
     }
-    if (showParkingPhoto && !parkingSatisfied) {
+    if (showParkingPhoto && carteParkingSoir === null) {
+      items.push(t('forms.closing.carteParkingSoir'));
+    }
+    if (showParkingPhoto && carteParkingSoir === true && parkingPhoto === null) {
+      items.push(t('forms.closing.parkingPhoto'));
+    }
+    if (showParkingPhoto && carteParkingSoir === false && remarqueMissing) {
       items.push(t('forms.closing.parkingPhotoOrReason'));
     }
     if (nettoyageFait === null) {
@@ -433,6 +456,8 @@ function ClosingContent() {
     photoFile,
     showParkingPhoto,
     parkingSatisfied,
+    carteParkingSoir,
+    parkingPhoto,
     showConfiserie,
     nettoyageFait,
     seauPhoto,
@@ -542,7 +567,17 @@ function ClosingContent() {
       setSubmitError(t('forms.closing.errorPhoto'));
       return false;
     }
-    if (showParkingPhoto && !parkingPhoto && remarqueMissing) {
+    if (showParkingPhoto && carteParkingSoir === null) {
+      setFieldError('carteParkingSoir');
+      setSubmitError(t('forms.closing.errorCarteParkingSoir'));
+      return false;
+    }
+    if (showParkingPhoto && carteParkingSoir === true && !parkingPhoto) {
+      setFieldError('parkingPhoto');
+      setSubmitError(t('forms.closing.errorParkingPhotoPresent'));
+      return false;
+    }
+    if (showParkingPhoto && carteParkingSoir === false && remarqueMissing) {
       setFieldError('observations');
       setSubmitError(t('forms.closing.errorParkingPhoto'));
       return false;
@@ -611,7 +646,9 @@ function ClosingContent() {
 
   function startClosingSubmit(reason: string | null) {
     if (!mission || !photoFile || !form.telecollectePhotoSource) return;
-    if (showParkingPhoto && !parkingPhoto && remarqueMissing) return;
+    if (showParkingPhoto && carteParkingSoir === null) return;
+    if (showParkingPhoto && carteParkingSoir === true && !parkingPhoto) return;
+    if (showParkingPhoto && carteParkingSoir === false && remarqueMissing) return;
     if (nettoyageFait === null) return;
     if (nettoyageFait === true && !seauPhoto) return;
     if (nettoyageFait === false && remarqueMissing) return;
@@ -648,7 +685,7 @@ function ClosingContent() {
           geoRequiredLatitude: formsStatus?.openingLat,
           geoRequiredLongitude: formsStatus?.openingLng,
         });
-        if (check.needsForce) {
+        if (check.needsForce || parkingLostForce) {
           const trimmed = (reason ?? '').trim();
           if (trimmed.length === 0) {
             setForceRevealed(true);
@@ -680,12 +717,15 @@ function ClosingContent() {
         if (form.telecollectePhotoCapturedAtMs != null) {
           fd.set('photoCapturedAtMs', String(form.telecollectePhotoCapturedAtMs));
         }
-        if (showParkingPhoto && parkingPhoto) {
+        if (showParkingPhoto && carteParkingSoir !== null) {
+          fd.set('carteParking', carteParkingSoir ? '1' : '0');
+        }
+        if (showParkingPhoto && carteParkingSoir === true && parkingPhoto) {
           fd.set('parkingPhoto', parkingPhoto.file);
           fd.set('parkingPhotoSource', parkingPhoto.source);
           fd.set('parkingPhotoCapturedAtMs', String(parkingPhoto.capturedAtMs));
         }
-        if (showParkingPhoto && !parkingPhoto && remarqueTrim) {
+        if (showParkingPhoto && carteParkingSoir === false && remarqueTrim) {
           fd.set('parkingPhotoRaison', remarqueTrim);
         }
         fd.set('nettoyageFait', nettoyageFait ? '1' : '0');
@@ -987,6 +1027,26 @@ function ClosingContent() {
 
             {showParkingPhoto && (
               <FormSection title={t('forms.closing.sectionParkingPhoto')}>
+                <ConditionalQuestion
+                  label={t('forms.closing.carteParkingSoir')}
+                  value={carteParkingSoir}
+                  onChange={(v) => {
+                    setCarteParkingSoir(v);
+                    if (!v) setParkingPhoto(null);
+                    if (
+                      fieldError === 'carteParkingSoir' ||
+                      fieldError === 'parkingPhoto' ||
+                      fieldError === 'observations'
+                    ) {
+                      setFieldError(null);
+                    }
+                  }}
+                  yesLabel={t('forms.opening.fondDeCaisseYes')}
+                  noLabel={t('forms.opening.fondDeCaisseNo')}
+                  required
+                  error={fieldError === 'carteParkingSoir'}
+                  disabled={isLocked}
+                />
                 {isLocked ? (
                   existingClosing?.photo_parking_url ? (
                     <LockedPhotoThumb
@@ -995,13 +1055,13 @@ function ClosingContent() {
                       source={existingClosing?.photo_parking_source ?? null}
                       capturedAtIso={existingClosing?.photo_parking_captured_at ?? null}
                     />
-                  ) : (
+                  ) : carteParkingSoir === false ? (
                     <p className="text-sm" style={{ color: colors.TEXT_SECONDARY }}>
                       {existingClosing?.photo_parking_raison?.trim() ||
                         t('forms.closing.parkingPhotoReason')}
                     </p>
-                  )
-                ) : (
+                  ) : null
+                ) : carteParkingSoir === true ? (
                   <div className="flex flex-col gap-3">
                     <PhotoCaptureField
                       label={t('forms.closing.parkingPhoto')}
@@ -1012,20 +1072,19 @@ function ClosingContent() {
                           setFieldError(null);
                         }
                       }}
-                      required={remarqueMissing}
+                      required
                     />
-                    {!parkingPhoto && (
-                      <p className="text-xs" style={{ color: colors.TEXT_SECONDARY }}>
-                        {t('forms.closing.parkingPhotoReasonViaRemarque')}
-                      </p>
-                    )}
                     {fieldError === 'parkingPhoto' && (
                       <p className="text-sm font-medium" style={{ color: colors.DANGER }}>
-                        {t('forms.closing.errorParkingPhoto')}
+                        {t('forms.closing.errorParkingPhotoPresent')}
                       </p>
                     )}
                   </div>
-                )}
+                ) : carteParkingSoir === false ? (
+                  <p className="text-xs" style={{ color: colors.TEXT_SECONDARY }}>
+                    {t('forms.closing.parkingPhotoReasonViaRemarque')}
+                  </p>
+                ) : null}
               </FormSection>
             )}
 

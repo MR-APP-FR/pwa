@@ -1,8 +1,8 @@
 # Ops : crons, automatisations, APIs externes
 
-État au **2026-11-16**. Source de vérité des jobs : `supabase/migrations/20260827220000_gre_supabase_cron_jobs.sql`, `20260828120000_gre_week_staff_dispatch.sql`, `20260906184500_gre_messages_ca_inter_channels.sql`, `20260906164900_gre_weather_brief_cron.sql`, `20261008190000_gre_staff_pool_score_weekly_cron.sql`, `20261025190000_gre_ca_monthly_compare.sql`, `20261116110749_gre_availability_reminder_tuesday.sql`.
+État au **2026-12-30**. Source de vérité des jobs : `supabase/migrations/20260827220000_gre_supabase_cron_jobs.sql`, `20260828120000_gre_week_staff_dispatch.sql`, `20260906184500_gre_messages_ca_inter_channels.sql`, `20260906164900_gre_weather_brief_cron.sql`, `20261008190000_gre_staff_pool_score_weekly_cron.sql`, `20261025190000_gre_ca_monthly_compare.sql`, `20261116110749_gre_availability_reminder_tuesday.sql`, `20261230050000_gre_terrain_alerts_bureau_parking.sql`.
 
-Pastilles CRM (admin) : RPC `get_crm_badge_counts` — compteurs ouverture en retard + bureau non lu (`late_closing` toujours 0) ; consommée par `CrmBadgesProvider` (poll 30s).
+Pastilles CRM (admin) : RPC `get_crm_badge_counts` — compteurs ouverture en retard + fermeture absente 30 min après `ferme` + bureau non lu ; consommée par `CrmBadgesProvider` (poll 30s). Sites `planning.closed` exclus.
 
 Hygiène RLS/index (`20260920100000_gre_crm_perf_rls_indexes.sql`) : initplan `auth.uid()` / `is_admin()`, drop SELECT admin redondants, drop indexes planning dupliqués.
 
@@ -18,7 +18,7 @@ Les crons **Vercel** du CRM sont **désactivés** (`admin-desktop-app/vercel.jso
 |---|---|---|---|
 | `bureau-birthdays-utc4` | `0 4 * * *` | 06:00 | SQL `internal.post_bureau_birthdays()` — Bureau titre `Anniversaire` (🎂 Anniversaire de X + date) |
 | `bureau-birthdays-utc5` | `0 5 * * *` | 07:00 | Idem (2e passage si le 1er a loupé / fuseau) |
-| `bureau-weekly-utc7` | `0 7 * * 1` | lundi 09:00 | SQL `internal.post_bureau_weekly()` — message hebdo Bureau |
+| `bureau-weekly-utc7` | `0 7 * * 1` | lundi 09:00 | SQL `internal.post_bureau_weekly()` — stub hebdo Bureau ; enrichissement URSSAF Edge `bureau-weekly-digest` à l’ouverture Messages CRM |
 | `cr-auto-monthly-utc7` | `0 7 1 * *` | 1er du mois 09:00 | SQL `internal.post_cr_auto_monthly()` — canal `bureau`, taux de déclaration (`onoff` On **ou** `declaree`) |
 | `ca-monthly-compare-utc7` | `0 7 1 * *` | 1er du mois 09:00 | SQL `internal.post_ca_monthly_compare()` — canal `ca`, CA mois clos vs N-1 / N-2 |
 | `ca-monthly-compare-utc8` | `0 8 1 * *` | 1er du mois 10:00 | Idem (2e passage DST ; fenêtre Paris 8–10) |
@@ -27,7 +27,8 @@ Les crons **Vercel** du CRM sont **désactivés** (`admin-desktop-app/vercel.jso
 | `weather-sync-utc4` | `0 4 * * *` | 06:00 | Edge Function `weather-sync` via `internal.invoke_edge` |
 | `weather-brief-utc7` | `0 7 * * *` | 09:00 | Edge Function `weather-brief` — message + push par employé planifié |
 | `weather-brief-utc8` | `0 8 * * *` | 10:00 | Idem (2e passage DST ; gate Paris hour = 9) |
-| `opening-late-every-15m` | `*/15 * * * *` | toutes les 15 min | Edge Function `opening-late` |
+| `opening-late-every-15m` | `*/15 * * * *` | toutes les 15 min | Edge Function `opening-late` (push + Bureau ; 16h toujours pas ouvert) |
+| `closing-late-every-15m` | `*/15 * * * *` | toutes les 15 min | Edge Function `closing-late` (push + Bureau, 30 min après `ferme`) |
 | `availability-reminder-utc8` | `0 8 * * 2` | mardi 10:00 | Edge Function `availability-reminder` (message + push teneurs sans dispos N+1) |
 | `availability-reminder-utc9` | `0 9 * * 2` | mardi 11:00 été / 10:00 hiver | Idem (2e passage DST ; gate Paris hour = 10) |
 | `staff-pool-score-utc7` | `0 7 * * 1` | lundi 09:00 | SQL `internal.compute_staff_pool_scores()` — catégories staff + soft-hide inactifs ; sites accessibles : purge manèges hors `actif` seulement (plus de prune 122 j) |
@@ -50,7 +51,8 @@ Secrets Edge (dashboard Supabase, pas git) : `SUPABASE_URL`, `SUPABASE_SERVICE_R
 |---|---|---|
 | `weather-sync` | Open-Meteo forecast + archive ERA5, upsert `site_weather`, calendrier FR, `crowd_level` | Open-Meteo (sans clé) |
 | `weather-brief` | 9h Paris : 1 `staff_message` + Web Push par employé planifié (catalogue encourage) | Web Push (VAPID) |
-| `opening-late` | Créneaux matin / après-midi Paris : relance si ouverture manquante (heure = `site_day_hours` sinon fiche) + Web Push | Web Push (VAPID) |
+| `opening-late` | Créneaux matin / après-midi Paris : relance si ouverture manquante (heure = `site_day_hours` sinon fiche) + Web Push + Bureau ; 16h–22h : toujours pas ouvert | Web Push (VAPID) |
+| `closing-late` | 30 min après `ferme` : relance si fermeture manquante + Web Push + Bureau ; skip `planning.closed` | Web Push (VAPID) |
 | `availability-reminder` | Mardi 10h Paris : rappel dispos N+1 (message staff + Web Push) | Web Push (VAPID) |
 | `claim-login` | Login terrain par `public.user.login` **ou** `email` (**sans filtre `actif`**) : claim MDP 1re fois ou `signInWithPassword` ; MDP trop court → `weak_password` ; `verify_jwt: false` | Auth Admin (service role) |
 | `admin-pwa-view` | Vue admin CRM sur PWA : `mint` (JWT admin → view_token) / `list` / `impersonate` (magic-link employé) ; `verify_jwt: false` | Auth Admin (service role) |
@@ -65,10 +67,10 @@ Secrets Edge (dashboard Supabase, pas git) : `SUPABASE_URL`, `SUPABASE_SERVICE_R
 | `terrain-day-anomalies` | Anomalies jour → `ai_insight` (`…_opening` / `…_closing`) ; ensure ≥14h / ≥21h Paris | Azure AI Foundry (`FOUNDRY_*`) |
 | `planning-week-digest` | Trous planning semaine → `ai_insight` (`planning_week_summary`) | Azure AI Foundry (`FOUNDRY_*`) |
 | `intervention-edt-digest` | Brief EDT interventions → `ai_insight` (`intervention_edt_week`) ; CRM Lancer | Azure AI Foundry (`FOUNDRY_*`) |
-| `bureau-weekly-digest` | Hebdo qui déclarer → `ai_insight` (`bureau_weekly_declaration`) + enrich message Bureau | Azure AI Foundry (`FOUNDRY_*`) |
+| `bureau-weekly-digest` | Hebdo URSSAF : titre `Qui peut-on déclarer ?`, Date, 1 % par société (projection dès le 16), Off prévus. Alerte sous 90 % seulement → `ai_insight` + message Bureau | Azure AI Foundry (`FOUNDRY_*`) |
 | `terrain-forms-week-digest` | Synthèse formulaires semaine → `ai_insight` (`terrain_forms_week`) ; bandeaux O/F | Azure AI Foundry (`FOUNDRY_*`) |
 | `suggestions-cluster-digest` | Clustering suggestions → `ai_insight` (`suggestions_cluster_digest`) ; CRM Lancer | Azure AI Foundry (`FOUNDRY_*`) |
-| `closing-vision` | Après submit fermeture (ou batch) : vision seau + parking → `ai_insight` ; si `fail` → DM + push PWA (variantes FR, idempotent site × jour) | Azure AI Foundry (`FOUNDRY_*`) + Web Push (`staff-push`) |
+| `closing-vision` | Après submit fermeture (ou batch) : vision seau + parking → `ai_insight` ; si `fail` → DM + push PWA + Bureau (idempotent site × jour) | Azure AI Foundry (`FOUNDRY_*`) + Web Push (`staff-push`) |
 | `opening-vision` | Après submit info-jour (nettoyage veille = Non) : vision photo → `ai_insight` | Azure AI Foundry (`FOUNDRY_*`) |
 
 ## Realtime
@@ -83,7 +85,9 @@ Secrets Edge (dashboard Supabase, pas git) : `SUPABASE_URL`, `SUPABASE_SERVICE_R
 | Création / envoi message staff | CRM | Web Push immédiat |
 | Submit ouverture / fermeture / info-jour | PWA | upsert + triggers Postgres |
 | Chrono lundi hors borne (2e essai) | PWA | RPC `report_chrono_out_of_range` → Bureau (sans « Attendu », noms courts) + intervention urgente |
-| Carte parking absente (ouverture Non) | PWA | RPC `report_parking_card_missing` → Bureau + message zone staff + DM/push déclarant (`staff-push`) |
+| Carte parking matin | PWA | Non → RPC `report_parking_card_missing` (Bureau + zone ; DM au dernier déclarant « présente »). Oui après absence → RPC `report_parking_card_present` (Bureau retrouvée, plus de relance) |
+| Carte parking soir | PWA | RPC `report_closing_parking_card` → Bureau (perdue / toujours absente / retrouvée) |
+| Nettoyage Non à la fermeture | PWA | RPC `report_closing_nettoyage_skipped` → Bureau |
 | Stock bas à l’ouverture | PWA | RPC `report_opening_low_stock_to_bureau` → Bureau (feuilles/FDJ < 10 / tickets < 500) |
 | Manques lundi (panneaux / affaires Non) | PWA | RPC `report_monday_opening_issues_to_bureau` → Bureau (`monday_opening_issues`) |
 | Rafraîchir catégories staff | CRM Filtres Staff → Rafraîchir | RPC `compute_staff_pool_scores` (force) — aussi cron lundi auto |
@@ -102,7 +106,11 @@ Secrets Edge (dashboard Supabase, pas git) : `SUPABASE_URL`, `SUPABASE_SERVICE_R
 | `sync_closing_form_to_data` | `closing_form` | alimente `data` (CA) |
 | fermeture forcée → Bureau | `closing_form` | message canal Bureau |
 | `report_chrono_out_of_range` | ouverture lundi (RPC) | message Bureau + intervention urgente |
-| `report_parking_card_missing` | ouverture (RPC) | Bureau + zone staff + DM/push déclarant (carte parking absente) |
+| `report_parking_card_missing` | ouverture (RPC) | Bureau + zone ; DM au dernier déclarant « présente » |
+| `report_parking_card_present` | ouverture (RPC) | Bureau retrouvée si le dernier état était absente |
+| `report_closing_parking_card` | fermeture (RPC) | Bureau matin/soir ; DM ouvreur si perdue dans la journée ; retrouvée → plus de relance |
+| `report_closing_nettoyage_skipped` | fermeture (RPC) | message Bureau nettoyage Non |
+| `notify_opening_missing` / `notify_closing_missing` | Edge cron | message Bureau relance |
 | `report_opening_low_stock_to_bureau` | ouverture (RPC) | message Bureau stock feuilles / tickets bas |
 | `report_monday_opening_issues_to_bureau` | ouverture lundi (RPC) | message Bureau panneaux / affaires manquants |
 | `resolve_pannes_from_opening` | RPC ouverture | cloture tickets + message Inter |

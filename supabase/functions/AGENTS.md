@@ -10,7 +10,8 @@ Jobs automatiques côté Supabase (plus de cron Vercel). Déclenchés par `pg_cr
 |---|---|---|
 | [weather-sync/index.ts](weather-sync/index.ts) | Météo + enrichissement `site_weather`, `site_day_baseline` | Open-Meteo |
 | [weather-brief/index.ts](weather-brief/index.ts) | 9h Paris : brief encourage + push (1 msg / employé planifié) | Web Push |
-| [opening-late/index.ts](opening-late/index.ts) | Relance ouverture manquante (horaire effectif `site_day_hours` sinon fiche) | Web Push |
+| [opening-late/index.ts](opening-late/index.ts) | Relance ouverture manquante + Bureau ; 16h toujours pas ouvert ; skip `planning.closed` | Web Push |
+| [closing-late/index.ts](closing-late/index.ts) | Relance fermeture manquante 30 min après `ferme` + Bureau ; skip `planning.closed` | Web Push |
 | [availability-reminder/index.ts](availability-reminder/index.ts) | Mardi 10h Paris : rappel dispos N+1 (msg + push) | Web Push |
 | [claim-login/index.ts](claim-login/index.ts) | Login / claim MDP terrain par `login` ou `email` (appel PWA, `verify_jwt: false`) | Auth Admin |
 | [admin-pwa-view/index.ts](admin-pwa-view/index.ts) | Vue terrain admin CRM : mint view_token + list/impersonate employés (`verify_jwt: false`) | Auth Admin |
@@ -25,10 +26,10 @@ Jobs automatiques côté Supabase (plus de cron Vercel). Déclenchés par `pg_cr
 | [terrain-day-anomalies/index.ts](terrain-day-anomalies/index.ts) | Anomalies jour O/F → `ai_insight` (`terrain_day_anomalies`) ; bandeaux boards | Azure Foundry |
 | [planning-week-digest/index.ts](planning-week-digest/index.ts) | Trous planning semaine → `ai_insight` (`planning_week_summary`) | Azure Foundry |
 | [intervention-edt-digest/index.ts](intervention-edt-digest/index.ts) | Brief EDT + suggestions → `ai_insight` (`intervention_edt_week`) ; CRM Lancer | Azure Foundry |
-| [bureau-weekly-digest/index.ts](bureau-weekly-digest/index.ts) | Hebdo qui déclarer → `ai_insight` (`bureau_weekly_declaration`) + enrich message `Hebdo` | Azure Foundry |
+| [bureau-weekly-digest/index.ts](bureau-weekly-digest/index.ts) | Hebdo URSSAF : titre `Qui peut-on déclarer ?`, Date, 1 % par société, alerte sous 90 %, Off prévus → `ai_insight` + message `Hebdo` | Azure Foundry |
 | [terrain-forms-week-digest/index.ts](terrain-forms-week-digest/index.ts) | Synthèse O/F semaine → `ai_insight` (`terrain_forms_week`) ; bandeaux boards | Azure Foundry |
 | [suggestions-cluster-digest/index.ts](suggestions-cluster-digest/index.ts) | Clustering idées ouvertes → `ai_insight` (`suggestions_cluster_digest`) ; CRM Lancer | Azure Foundry |
-| [closing-vision/index.ts](closing-vision/index.ts) | Vision seau + parking → `ai_insight` ; si `fail` → DM + push PWA (catalogue [`_shared/closing-vision-staff-alerts.fr.json`](_shared/closing-vision-staff-alerts.fr.json)) | Azure Foundry + Web Push |
+| [closing-vision/index.ts](closing-vision/index.ts) | Vision seau + parking → `ai_insight` ; si `fail` → DM + push PWA + Bureau | Azure Foundry + Web Push |
 | [opening-vision/index.ts](opening-vision/index.ts) | Vision photo nettoyage veille → `ai_insight` (`opening_vision_nettoyage`) ; submit info-jour | Azure Foundry |
 | [`_shared/ai-prompts.ts`](_shared/ai-prompts.ts) | **Tous les prompts LLM/vision** (+ versions cache) — éditer ici | — |
 | [`_shared/ca-display-zones.ts`](_shared/ca-display-zones.ts) | Zones CA display (Paris / P&J / Province) pour digests mois — miroir CRM | — |

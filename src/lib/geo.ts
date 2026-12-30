@@ -93,3 +93,16 @@ export function evaluateClosingForce(input: {
     geoFailed,
   };
 }
+
+/** Ouverture : forçage uniquement GPS (distance vs manège, ou position absente). */
+export function evaluateOpeningForce(input: {
+  anchorLatitude: number | null | undefined;
+  anchorLongitude: number | null | undefined;
+  clientLatitude: number | null | undefined;
+  clientLongitude: number | null | undefined;
+}): ClosingForceCheck {
+  return evaluateClosingForce({
+    ...input,
+    beforeDeadline: false,
+  });
+}

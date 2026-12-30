@@ -2,7 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 
-type Slot = "morning" | "afternoon";
+type Slot = "morning" | "afternoon" | "followup";
 
 const WD_TO_KEY: Record<string, string> = {
   Sun: "7",
@@ -45,6 +45,7 @@ function getSlot(hour: number, minute: number): Slot | null {
   const minutes = hour * 60 + minute;
   if (minutes >= 10 * 60 && minutes <= 12 * 60) return "morning";
   if (minutes >= 13 * 60 && minutes <= 15 * 60) return "afternoon";
+  if (minutes >= 16 * 60 && minutes < 22 * 60) return "followup";
   return null;
 }
 
@@ -108,6 +109,37 @@ function parseHeures(raw: unknown): Record<string, { ouvre?: string | null }> | 
   return raw as Record<string, { ouvre?: string | null }>;
 }
 
+async function sendPush(
+  supabase: ReturnType<typeof createClient>,
+  userId: number,
+  body: string,
+  vapidOk: boolean,
+) {
+  if (!vapidOk) return;
+  const { data: subs } = await supabase
+    .from("push_subscription")
+    .select("id, endpoint, p256dh, auth")
+    .eq("user_id", userId);
+  const payload = JSON.stringify({
+    title: "Ouverture",
+    body,
+    url: "/",
+  });
+  for (const sub of subs ?? []) {
+    try {
+      await webpush.sendNotification(
+        { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+        payload,
+      );
+    } catch (err) {
+      const status = (err as { statusCode?: number }).statusCode;
+      if (status === 404 || status === 410) {
+        await supabase.from("push_subscription").delete().eq("id", sub.id);
+      }
+    }
+  }
+}
+
 Deno.serve(async () => {
   const url = Deno.env.get("SUPABASE_URL");
   const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -132,7 +164,7 @@ Deno.serve(async () => {
     const [planningRes, infosRes, hoursRes, openingsRes, sitesRes] = await Promise.all([
       supabase
         .from("planning")
-        .select("site_id, user_id, double_id")
+        .select("site_id, user_id, double_id, closed")
         .eq("year", paris.year)
         .eq("month", paris.month)
         .eq("day", paris.day),
@@ -148,7 +180,6 @@ Deno.serve(async () => {
     if (sitesRes.error) throw sitesRes.error;
 
     const activeSiteIds = new Set((sitesRes.data ?? []).map((row) => Number(row.id)));
-
     const opened = new Set((openingsRes.data ?? []).map((r) => Number(r.site_id)));
     const heuresBySite = new Map<number, ReturnType<typeof parseHeures>>();
     for (const row of infosRes.data ?? []) {
@@ -173,6 +204,7 @@ Deno.serve(async () => {
       const siteId = Number(p.site_id);
       if (!Number.isFinite(siteId) || siteId <= 0 || seen.has(siteId)) continue;
       if (!activeSiteIds.has(siteId)) continue;
+      if (p.closed === true) continue;
       if (p.user_id == null && p.double_id == null) continue;
       if (opened.has(siteId)) continue;
       const heures = heuresBySite.get(siteId);
@@ -180,7 +212,8 @@ Deno.serve(async () => {
       if (ouvreRaw == null || String(ouvreRaw).trim() === "") continue;
       const openingHour = openingHourFromRaw(String(ouvreRaw));
       if (openingHour == null) continue;
-      if (slot === "morning" ? openingHour >= 12 : openingHour < 12) continue;
+      if (slot === "morning" && openingHour >= 12) continue;
+      if (slot === "afternoon" && openingHour < 12) continue;
       const m = String(ouvreRaw).trim().match(/^(\d{1,2}):(\d{2})/);
       if (!m) continue;
       const deadline = parisWallClockToDate(paris.dateIso, Number(m[1]), Number(m[2]));
@@ -201,17 +234,15 @@ Deno.serve(async () => {
 
     const { data: already, error: alreadyErr } = await supabase
       .from("opening_late_alert")
-      .select("site_id, push_sent_at, reported_at")
+      .select("site_id, push_sent_at, reported_at, bureau_missing_at, still_missing_at")
       .eq("date", paris.dateIso)
       .in(
         "site_id",
         due.map((s) => s.siteId),
       );
     if (alreadyErr) throw alreadyErr;
-    const pushed = new Set(
-      (already ?? [])
-        .filter((row) => row.push_sent_at != null || row.reported_at != null)
-        .map((row) => Number(row.site_id)),
+    const bySite = new Map(
+      (already ?? []).map((row) => [Number(row.site_id), row]),
     );
 
     if (vapidOk) {
@@ -220,34 +251,39 @@ Deno.serve(async () => {
 
     let notified = 0;
     for (const site of due) {
-      if (pushed.has(site.siteId)) continue;
       const teneurId = site.teneurUserId ?? site.doubleUserId;
       if (teneurId == null) continue;
+      const prev = bySite.get(site.siteId);
 
-      if (vapidOk) {
-        const { data: subs } = await supabase
-          .from("push_subscription")
-          .select("id, endpoint, p256dh, auth")
-          .eq("user_id", teneurId);
-        const body = JSON.stringify({
-          title: "Ouverture",
-          body: `Tu n'as pas ouvert, il est plus de ${site.ouvreLabel}. Où es-tu ?`,
-          url: "/",
+      if (slot === "followup") {
+        if (prev?.still_missing_at != null) continue;
+        await sendPush(
+          supabase,
+          teneurId,
+          `Le manège n'est toujours pas ouvert. Où en es-tu ?`,
+          vapidOk,
+        );
+        const { error: rpcErr } = await supabase.rpc("notify_opening_missing", {
+          p_site_id: site.siteId,
+          p_date: paris.dateIso,
+          p_user_id: teneurId,
+          p_still: true,
         });
-        for (const sub of subs ?? []) {
-          try {
-            await webpush.sendNotification(
-              { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-              body,
-            );
-          } catch (err) {
-            const status = (err as { statusCode?: number }).statusCode;
-            if (status === 404 || status === 410) {
-              await supabase.from("push_subscription").delete().eq("id", sub.id);
-            }
-          }
-        }
+        if (rpcErr) continue;
+        notified += 1;
+        continue;
       }
+
+      if (prev?.push_sent_at != null || prev?.reported_at != null || prev?.bureau_missing_at != null) {
+        continue;
+      }
+
+      await sendPush(
+        supabase,
+        teneurId,
+        `Tu n'as pas ouvert, il est plus de ${site.ouvreLabel}. Où es-tu ?`,
+        vapidOk,
+      );
 
       const { error } = await supabase.from("opening_late_alert").upsert(
         {
@@ -259,6 +295,13 @@ Deno.serve(async () => {
         { onConflict: "site_id,date" },
       );
       if (error) continue;
+
+      await supabase.rpc("notify_opening_missing", {
+        p_site_id: site.siteId,
+        p_date: paris.dateIso,
+        p_user_id: teneurId,
+        p_still: false,
+      });
       notified += 1;
     }
 

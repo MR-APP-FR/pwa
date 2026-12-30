@@ -45,6 +45,7 @@ type ClosingRow = {
   photo_parking_source: string | null;
   photo_parking_captured_at: string | null;
   photo_parking_raison: string | null;
+  carte_parking: boolean | null;
 };
 
 type VisionVerdict = "ok" | "suspect" | "fail";
@@ -434,7 +435,7 @@ async function processClosing(
     }
   }
 
-  if (opts.requireParking) {
+  if (opts.requireParking && row.carte_parking !== false) {
     if (row.photo_parking_url) {
       out.push(
         await analyzePhoto(supabase, {
@@ -497,6 +498,11 @@ async function notifyVisionFails(
         dateIso: row.date,
         userId: row.user_id,
       });
+      await supabase.rpc("notify_closing_vision_fail_bureau", {
+        p_site_id: Number(row.site_id),
+        p_date: row.date,
+        p_scope: "seau",
+      });
     } else if (check.scope === SCOPE_PARKING) {
       const openingCarteParking = await loadOpeningCarteParking(
         supabase,
@@ -509,6 +515,11 @@ async function notifyVisionFails(
         dateIso: row.date,
         userId: row.user_id,
         openingCarteParking,
+      });
+      await supabase.rpc("notify_closing_vision_fail_bureau", {
+        p_site_id: Number(row.site_id),
+        p_date: row.date,
+        p_scope: "parking",
       });
     }
   }
@@ -570,7 +581,7 @@ Deno.serve(async (req) => {
   let query = supabase
     .from("closing_form")
     .select(
-      "site_id, date, user_id, photo_seau_url, photo_seau_source, photo_seau_captured_at, nettoyage_fait, photo_parking_url, photo_parking_source, photo_parking_captured_at, photo_parking_raison",
+      "site_id, date, user_id, photo_seau_url, photo_seau_source, photo_seau_captured_at, nettoyage_fait, photo_parking_url, photo_parking_source, photo_parking_captured_at, photo_parking_raison, carte_parking",
     )
     .eq("date", dateIso);
 
@@ -601,7 +612,7 @@ Deno.serve(async (req) => {
 
   for (const row of rows) {
     const single = siteId != null;
-    const requireParking = parkingSites.has(Number(row.site_id));
+    const requireParking = parkingSites.has(Number(row.site_id)) && row.carte_parking !== false;
     const wantSeau = row.nettoyage_fait === true;
     if (!single && !forceAll && !wantSeau && !requireParking) {
       skipped += 1;

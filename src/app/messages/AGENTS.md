@@ -10,7 +10,7 @@ Messagerie direction → terrain. Un message cible **Tous** ou **une seule zone*
 - Page : [page.tsx](page.tsx)
 - Helpers fil / dates : [conversations.ts](conversations.ts) (`INBOX_CONVERSATION`)
 - Thread : [../../components/messages/MessagesChatThread.tsx](../../components/messages/MessagesChatThread.tsx) — bouton « Messages plus anciens » ; `require_ack` → bouton puis bandeau **Lecture confirmée** (même hauteur)
-- Autos (`source = appli`) : [../../components/messages/BureauMessageBody.tsx](../../components/messages/BureauMessageBody.tsx) — même grille CRM (colonne emoji fixe + label / `:` / valeur) ; titre hors bulle dès que le corps est structuré (météo / dispos / planning : le corps porte le texte) ; prose DM (`Photo du seau`) garde le titre ; garder `U+FE0F` au parse ; police Inter (body) partout dans la card
+- Autos (`source = appli`) : [../../components/messages/BureauMessageBody.tsx](../../components/messages/BureauMessageBody.tsx) — même grille CRM (colonne emoji fixe + label / `:` / valeur, `tabular-nums`, padding chiffres conservé) ; titre hors bulle dès que le corps est structuré (météo / dispos / planning : le corps porte le texte) ; prose DM (`Photo du seau`) garde le titre ; garder `U+FE0F` au parse ; police Inter (body) partout dans la card
 
 ## Technique
 
@@ -30,7 +30,7 @@ Tri : messages récents en premier. Zone obligatoire côté CRM — trigger `sta
 ## Transverse
 
 - CRM : [messages](../../../admin-desktop-app/components/crm/messages/) envoi + suivi Lu/Non lu (cible Tous / zone Messages, dont Province découpée côté CRM seulement). Anti double-clic envoi : `sendingRef` tenu jusqu’à fin de `createStaffMessage`.
-- Canaux SQL auto : anniversaires / hebdo / taux déclaration (`bureau`), PDF CA (`ca`), pannes (`inter`), carte parking absente (zone + DM `staff`). La PWA ne voit que `channel = staff`.
+- Canaux SQL auto : anniversaires / hebdo / taux déclaration (`bureau`), PDF CA (`ca`), pannes (`inter`), carte parking (zone + DM à la personne concernée : fermeture veille ou ouverture du jour). La PWA ne voit que `channel = staff`.
 - Planning PWA : `markUnreadPlanningAssignedRead` sans charger l’inbox.
 
 ## Ne pas casser
