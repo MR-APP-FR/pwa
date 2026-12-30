@@ -5,6 +5,7 @@ export type {
   UserRole,
   UserInfo,
   UserInfoSite,
+  UserSitePreference,
   UserInfoSiteWithDetails,
   UserInfoWithSites,
   UserWithInfo,

@@ -7,7 +7,7 @@ import { formatSiteName } from '../../lib/formatSiteName';
 
 /**
  * Lit la session Auth, résout l'employé via `current_employee_id()`,
- * puis charge `public.user` + `user_info` + sites préférés.
+ * puis charge `public.user` + `user_info` + sites autorisés par la direction.
  */
 
 interface CurrentUserData {

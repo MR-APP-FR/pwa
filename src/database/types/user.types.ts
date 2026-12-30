@@ -9,6 +9,7 @@ export interface User {
   role: UserRole;
   actif: boolean;
   must_change_password: boolean;
+  sites_configured?: boolean;
 }
 
 export interface UserInfo {
@@ -55,6 +56,11 @@ export interface UserInfo {
   cni_numero: string | null;
   cni_url: string | null;
   avatar_url: string | null;
+}
+
+export interface UserSitePreference {
+  user_info_id: number;
+  site_id: number;
 }
 
 export interface UserInfoSite {

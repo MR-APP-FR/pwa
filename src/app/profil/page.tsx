@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
-import { useQueryClient } from '@tanstack/react-query';
+import type { UserSitePreference } from '../../database/types';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { X, Search, MapPin, Check, LogOut, Phone, Lightbulb } from 'lucide-react';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { useTranslation } from '../../hooks/useTranslation';
@@ -12,6 +13,7 @@ import { isPushAttentionNeeded, usePushStatus } from '../../hooks/usePushStatus'
 import { useHasPayslips } from '../../hooks/useHasPayslips';
 import { useSites } from '../../hooks/api/useSites';
 import { createClient } from '../../lib/supabase/client';
+import { isBrowserOffline } from '../../lib/offline';
 import { isMaintenanceRole } from '../../lib/staff-role';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { PrimaryButton } from '../../components/common/PrimaryButton';
@@ -35,8 +37,9 @@ function EditSitesModal({
   colors: Record<string, string>;
   initialSelectedIds: number[];
 }) {
-  const { data: sitesData } = useSites();
-  const allSites = sitesData?.sites ?? [];
+  const { t } = useTranslation();
+  const { data: sitesData, isError: sitesError } = useSites();
+  const allSites = useMemo(() => sitesData?.sites ?? [], [sitesData]);
   const groupes = sitesData?.groupes ?? [];
   const [selectedIds, setSelectedIds] = useState<number[]>(initialSelectedIds);
 
@@ -72,6 +75,11 @@ function EditSitesModal({
   };
 
   const handleSave = () => {
+    if (!sitesData || sitesError || isSaving) return;
+    if (isBrowserOffline()) {
+      setSaveError(t('settings.profile.offline'));
+      return;
+    }
     setSaveError(null);
     startSaving(async () => {
       const result = await updatePreferredSites(selectedIds);
@@ -79,7 +87,7 @@ function EditSitesModal({
         setSaveError(result.error);
         return;
       }
-      await queryClient.invalidateQueries({ queryKey: ['currentUser'] });
+      await queryClient.invalidateQueries({ queryKey: ['sitePreferences'] });
       handleClose();
     });
   };
@@ -140,10 +148,10 @@ function EditSitesModal({
         <div className="flex items-start justify-between px-5 pt-4 pb-2">
           <div>
             <h2 className="text-xl font-bold" style={{ color: colors.TEXT_PRIMARY }}>
-              Modifier mes sites
+              {t('settings.profile.editPreferences')}
             </h2>
             <p className="text-xs mt-1" style={{ color: colors.TEXT_SECONDARY }}>
-              {selectedCount} site{selectedCount > 1 ? 's' : ''} sélectionné{selectedCount > 1 ? 's' : ''}
+              {t('settings.profile.selectedSites')} · {selectedCount}
             </p>
           </div>
           <button
@@ -165,7 +173,7 @@ function EditSitesModal({
             <Search size={16} color={colors.TEXT_SECONDARY} className="mr-2 flex-shrink-0" />
             <input
               type="text"
-              placeholder="Rechercher un site.."
+              placeholder={t('settings.profile.siteSearch')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="flex-1 bg-transparent text-sm outline-none"
@@ -182,7 +190,7 @@ function EditSitesModal({
           {filteredGroupes.length === 0 ? (
             <div className="flex flex-col items-center py-10 gap-3">
               <MapPin size={36} color={colors.TEXT_SECONDARY + '40'} />
-              <p className="text-sm" style={{ color: colors.TEXT_SECONDARY }}>Aucun site trouvé</p>
+              <p className="text-sm" style={{ color: colors.TEXT_SECONDARY }}>{t(sitesError ? 'settings.profile.preferencesError' : 'settings.profile.noResults')}</p>
             </div>
           ) : (
             filteredGroupes.map(({ groupe, sites }, idx) => (
@@ -202,6 +210,8 @@ function EditSitesModal({
                   return (
                     <button
                       key={site.id}
+                      disabled={isSaving}
+                      aria-pressed={isSelected}
                       onClick={() => toggleSite(site.id)}
                       className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg mb-1 text-left transition-colors duration-150"
                       style={{
@@ -254,15 +264,15 @@ function EditSitesModal({
             className="flex-1 py-2.5 rounded-xl text-sm font-medium border transition-colors duration-150"
             style={{ borderColor: colors.TEXT_SECONDARY + '20', color: colors.TEXT_SECONDARY }}
           >
-            Annuler
+            {t('settings.profile.cancelPreferences')}
           </button>
           <PrimaryButton
             onClick={handleSave}
-            disabled={isSaving}
+            disabled={isSaving || !sitesData || sitesError}
             className="flex flex-[1.5] items-center justify-center gap-1.5 py-2.5 text-sm"
           >
             <Check size={16} />
-            {isSaving ? 'Enregistrement…' : 'Sauvegarder'}
+            {t(isSaving ? 'settings.profile.savingPreferences' : 'settings.profile.savePreferences')}
           </PrimaryButton>
         </div>
       </div>
@@ -281,16 +291,34 @@ export default function ProfilPage() {
   const showPushOnTop = isPushAttentionNeeded(pushStatus);
   const isMaintenance = isMaintenanceRole(currentUserData?.user.role);
   const hasPayslips = useHasPayslips();
-  const preferredSites = currentUserData?.sites ?? [];
+  const approvedSites = (currentUserData?.sites ?? []).filter((site) => site.statut === 'actif');
+  const infoId = currentUserData?.userInfo?.id;
+  const { data: sitesData, isError: siteLoadError } = useSites();
+  const preferences = useQuery({
+    queryKey: ['sitePreferences', infoId],
+    enabled: infoId != null && !isMaintenance,
+    queryFn: async () => {
+      const { data, error } = await createClient()
+        .from('user_site_preferences')
+        .select('user_info_id, site_id')
+        .eq('user_info_id', infoId!);
+      if (error) throw error;
+      return (data as UserSitePreference[]).map((row) => row.site_id);
+    },
+  });
+  const preferredSites = (sitesData?.sites ?? []).filter(
+    (site) => site.statut === 'actif' && preferences.data?.includes(site.id),
+  );
   const [isEditSitesOpen, setIsEditSitesOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-  const [avatarPath, setAvatarPath] = useState<string | null>(null);
-  const [cniPath, setCniPath] = useState<string | null>(null);
-
-  useEffect(() => {
-    setAvatarPath(currentUserData?.userInfo?.avatar_url ?? null);
-    setCniPath(currentUserData?.userInfo?.cni_url ?? null);
-  }, [currentUserData?.userInfo?.avatar_url, currentUserData?.userInfo?.cni_url]);
+  const recordUpload = (field: 'avatar_url' | 'cni_url', path: string) => {
+    queryClient.setQueryData<typeof currentUserData>(['currentUser'], (data) =>
+      data?.userInfo && data.userInfo.id === infoId
+        ? { ...data, userInfo: { ...data.userInfo, [field]: path } }
+        : data,
+    );
+    void queryClient.invalidateQueries({ queryKey: ['currentUser'] });
+  };
 
   const fullname = useMemo(() => {
     if (currentUserData?.user?.fullname) return currentUserData.user.fullname;
@@ -370,51 +398,36 @@ export default function ProfilPage() {
           <div className="mt-3">
             <ProfileMediaCard
               kind="avatar"
-              path={avatarPath}
-              onUploaded={(nextPath) => {
-                setAvatarPath(nextPath);
-                void queryClient.invalidateQueries({ queryKey: ['currentUser'] });
-              }}
+              path={currentUserData?.userInfo?.avatar_url ?? null}
+              onUploaded={(path) => recordUpload('avatar_url', path)}
             />
           </div>
 
           <div className="mt-3">
             <ProfileMediaCard
               kind="cni"
-              path={cniPath}
-              onUploaded={(nextPath) => {
-                setCniPath(nextPath);
-                void queryClient.invalidateQueries({ queryKey: ['currentUser'] });
-              }}
+              path={currentUserData?.userInfo?.cni_url ?? null}
+              onUploaded={(path) => recordUpload('cni_url', path)}
             />
           </div>
 
           <PayslipsSection />
 
-          <div className="flex items-center justify-between px-5 pt-7 pb-2">
-            <p className="text-sm uppercase" style={{ color: colors.TEXT_SECONDARY }}>
-              {t('settings.profile.preferredSitesTitle')}
-            </p>
-            <button
-              onClick={() => setIsEditSitesOpen(true)}
-              className="text-sm font-medium"
-              style={{ color: colors.PRIMARY }}
-            >
-              {t('common.edit')}
-            </button>
-          </div>
+          <p className="px-5 pt-7 pb-2 text-sm uppercase" style={{ color: colors.TEXT_SECONDARY }}>
+            {t('settings.profile.approvedSites')}
+          </p>
           <div
             className="mx-5 overflow-hidden rounded-2xl"
             style={{ backgroundColor: colors.SETTINGS_SECTION_BG, boxShadow: colors.CARD_SHADOW }}
           >
-            {preferredSites.length === 0 ? (
+            {approvedSites.length === 0 ? (
               <div className="px-4 py-3">
                 <p className="text-sm" style={{ color: colors.TEXT_SECONDARY }}>
-                  {t('settings.profile.noPreferredSites')}
+                  {t('settings.profile.noApprovedSites')}
                 </p>
               </div>
             ) : (
-              preferredSites.map((site) => (
+              approvedSites.map((site) => (
                 <div key={site.id} className="flex items-center px-5 py-3">
                   <div
                     className="w-2 h-2 rounded-full mr-3"
@@ -433,6 +446,35 @@ export default function ProfilPage() {
                 </div>
               ))
             )}
+          </div>
+
+          <div className="flex items-center justify-between px-5 pt-7 pb-2">
+            <p className="text-sm uppercase" style={{ color: colors.TEXT_SECONDARY }}>
+              {t('settings.profile.preferredSitesTitle')}
+            </p>
+            <button
+              disabled={!preferences.isSuccess || !sitesData}
+              onClick={() => setIsEditSitesOpen(true)}
+              className="text-sm font-medium disabled:opacity-40"
+              style={{ color: colors.PRIMARY }}
+            >
+              {t('common.edit')}
+            </button>
+          </div>
+          <div
+            className="mx-5 rounded-2xl px-4 py-3"
+            style={{ backgroundColor: colors.SETTINGS_SECTION_BG, boxShadow: colors.CARD_SHADOW }}
+          >
+            <p className="text-sm" style={{ color: colors.TEXT_PRIMARY }}>
+              {preferences.isError || siteLoadError || (infoId == null && !isUserLoading)
+                ? t('settings.profile.preferencesError')
+                : !preferences.isSuccess || !sitesData
+                  ? '…'
+                  : preferredSites.map((site) => site.name).join(' · ') || t('settings.profile.noPreferredSites')}
+            </p>
+            <p className="mt-1 text-xs" style={{ color: colors.TEXT_SECONDARY }}>
+              {t('settings.profile.preferencesHint')}
+            </p>
           </div>
         </>
       ) : null}
@@ -496,7 +538,7 @@ export default function ProfilPage() {
         isOpen={isEditSitesOpen}
         onClose={() => setIsEditSitesOpen(false)}
         colors={colors}
-        initialSelectedIds={preferredSites.map((s) => s.site_id)}
+        initialSelectedIds={preferredSites.map((s) => s.id)}
       />
     </div>
   );

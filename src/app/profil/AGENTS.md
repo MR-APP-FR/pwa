@@ -17,7 +17,7 @@ Consultation / mise à jour fiche staff : coordonnées, transports, documents (C
 
 | Élément | Détail |
 |---|---|
-| Tables | `user_info`, `user_info_sites` (manèges `actif` seulement), Storage documents ; `payslip` (lecture) |
+| Tables | `user_info`, `user_info_sites` en lecture, `user_site_preferences` pour les souhaits, Storage documents et `payslip` |
 | RLS | Own via `current_employee_id()` |
 | Flag | `user.must_change_password` → redirect 1re connexion |
 | Badge profil | Accueil : compteur photo + CNI + push. Sur `/profil`, cartes manquantes encadrées rouge + pastille « À faire ». Pas de badge pour les fiches de paie. |
@@ -35,7 +35,7 @@ Uploads CNI/avatar : path en colonne, bucket privé (lecture CRM admin). Fiches 
 
 ## Sites préférés (modale)
 
-`EditSitesModal` : toggles via updater fonctionnel ; hydrate **à l’ouverture** (`isOpen`) seulement — pas à chaque nouvelle ref de `initialSelectedIds` (sinon écrase les coches en cours). Save dédiée `updatePreferredSites` (DELETE+INSERT own) — OK car la modale ne sauve que les sites.
+La liste des sites autorisés vient de `useCurrentUser` et reste en lecture seule. La modale `EditSitesModal` ouvre uniquement les souhaits de la personne, chargés par fiche. `updatePreferredSites` appelle `set_my_site_preferences` dans une transaction avec identité de session. Les souhaits démarrent vides car les anciennes coches ont des origines mixtes. Le CRM les affiche dans la fiche d’édition, sans effet sur Planning ni Messages.
 
 ## Ne pas casser
 
