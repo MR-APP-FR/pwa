@@ -6,6 +6,8 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 # PWA employés — guide agent
 
+**30/12/2026 · Contrôles et avis Google.** Panneaux et rouleaux CB chaque jour, ustensiles et musique le lundi. Le compteur partagé du manège alimente la fermeture. Le CRM affiche les réponses présentes et le bilan mensuel donne aussi le nombre et le taux de non-déclarés. Migration PWA 20261230130000_daily_checks_reviews avant les deux applications.
+
 Next **16** App Router (`src/`), React 19, Tailwind 4, TanStack Query, Zustand. Pas de service role en runtime Vercel.
 
 **Sites staff · 30/12/2026** · La migration PWA `20261230063000_staff_site_authorizations.sql` sépare les autorisations CRM (`user_info_sites`) des souhaits PWA (`user_site_preferences`). Le planning ne modifie plus les autorisations.

@@ -5,7 +5,7 @@
 
 export type PhotoSource = 'camera_live' | 'phototheque';
 
-/** Lundi ouverture — présence panneaux (true = présent). */
+/** Ouverture — présence panneaux (true = présent). */
 export type OpeningPanneaux = {
   prix: boolean;
   consigne_securite: boolean;
@@ -20,14 +20,16 @@ export type OpeningAffaireItem = {
   reste: number | null;
 };
 
-/** Lundi ouverture — stock affaires. */
+/** Ouverture — stock affaires. */
 export type OpeningAffaires = {
-  produits_entretien: OpeningAffaireItem;
-  fournitures: OpeningAffaireItem;
+  produits_entretien?: OpeningAffaireItem;
+  ustensiles?: OpeningAffaireItem
+  fournitures?: OpeningAffaireItem;
   rouleaux_cb: OpeningAffaireItem;
 };
 
 export interface OpeningFormRow {
+  avis_google_live?: number | null;
   equipment_report?: import('./equipment.types').EquipmentAnswer[] | null;
   id: number;
   site_id: number;

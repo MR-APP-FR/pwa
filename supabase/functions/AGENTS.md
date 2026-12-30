@@ -1,5 +1,7 @@
 # Edge Functions + pg_cron
 
+À 14 h Paris, internal.google_review_reminders appelle internal.post_staff_dm_push (staff-push) pour chaque membre du binôme planifié sur un manège ouvert sans avis, hors fermeture et maintenance. Déduplication par personne, date et site.
+
 ## Métier
 
 Jobs automatiques côté Supabase (plus de cron Vercel). Déclenchés par `pg_cron` + `pg_net` ou appel HTTP direct.

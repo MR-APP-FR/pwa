@@ -221,6 +221,7 @@ function ClosingContent() {
   );
   const seauSigned = useTelecollecteSignedUrl(isLocked ? existingClosing?.photo_seau_url : null);
 
+  const [reviewsEdited, setReviewsEdited] = useState(false);
   const [form, setForm] = useState<ClosingFormData>({
     missionId,
     recetteTotale: null,
@@ -1077,8 +1078,11 @@ function ClosingContent() {
             <FormSection title={t('forms.closing.sectionAvisGoogle')}>
               <FormNumberInput
                 label={t('forms.closing.avisGoogleCount')}
-                value={form.avisGoogleCount}
-                onChange={(v) => setForm((f) => ({ ...f, avisGoogleCount: v }))}
+                value={isLocked || reviewsEdited ? form.avisGoogleCount : formsStatus?.reviews ?? null}
+                onChange={(v) => {
+                  setReviewsEdited(true);
+                  setForm((f) => ({ ...f, avisGoogleCount: v }));
+                }}
                 unit="count"
                 inputMode="numeric"
                 readOnly={isLocked}

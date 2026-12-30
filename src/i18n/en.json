@@ -69,6 +69,9 @@
       "maintenanceHomeTitle": "Maintenance",
       "maintenanceHomeSubtitle": "Today's tickets and backlog",
       "googleReviewReminder": "Remember to ask satisfied customers for a Google review before closing 🌟",
+      "addReview": "Add a Google review",
+      "removeReview": "Remove a Google review",
+      "reviewError": "Change not confirmed. Check the total before trying again.",
       "weatherPopupTitle": "Today's weather",
       "weatherPopupDone": "Got it",
       "weatherIconAria": "View weather message",
@@ -413,7 +416,7 @@
       "errorChrono": "Enter the timer (minutes and seconds)",
       "errorFondDeCaisse": "Indicate whether the cash float is {{amount}}€",
       "errorNettoyageVeille": "Indicate whether yesterday's cleaning was done",
-      "errorMondayChecks": "Fill in Monday signs and supplies checks",
+      "errorMondayChecks": "Check signs and supplies. Enter non-negative whole numbers.",
       "carteParkingCaisse": "Is there a parking card in the till this morning?",
       "errorCarteParking": "Indicate whether the parking card is in the till",
       "panneaux": {
@@ -435,6 +438,7 @@
         "items": {
           "produits_entretien": "Cleaning products (products, bucket, sponges, broom, etc.)",
           "fournitures": "Supplies (pens, tape, fake-bill pen, etc.)",
+          "ustensiles": "Utensils",
           "rouleaux_cb": "Card payment rolls"
         }
       },

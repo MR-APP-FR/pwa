@@ -69,6 +69,9 @@
       "maintenanceHomeTitle": "Maintenance",
       "maintenanceHomeSubtitle": "Tes tickets du jour et à planifier",
       "googleReviewReminder": "Pense à demander un avis Google aux clients satisfaits avant la fermeture 🌟",
+      "addReview": "Ajouter un avis Google",
+      "removeReview": "Retirer un avis Google",
+      "reviewError": "Modification non confirmée. Vérifie le total avant de réessayer.",
       "weatherPopupTitle": "Météo du jour",
       "weatherPopupDone": "Compris",
       "weatherIconAria": "Voir le message météo",
@@ -413,7 +416,7 @@
       "errorChrono": "Renseigne le chrono (minutes et secondes)",
       "errorFondDeCaisse": "Indique si le fond de caisse est bien de {{amount}} €",
       "errorNettoyageVeille": "Indique si le nettoyage de la veille a été effectué",
-      "errorMondayChecks": "Renseigne les panneaux et affaires du lundi",
+      "errorMondayChecks": "Vérifie les panneaux et les stocks. Indique les quantités en nombres entiers positifs ou nuls.",
       "carteParkingCaisse": "Y a t-il une carte parking dans la caisse ce matin ?",
       "errorCarteParking": "Indique si la carte parking est dans la caisse",
       "panneaux": {
@@ -433,8 +436,9 @@
         "intro": "Les affaires suivantes sont bien présentes en quantités suffisantes :",
         "restePlaceholder": "Précisez le nombre qu'il reste actuellement",
         "items": {
-          "produits_entretien": "Produits entretien (Produits, saut, éponges, balaie etc)",
+          "produits_entretien": "Produits d’entretien (seau, éponges, balai…)",
           "fournitures": "Fournitures (Stylo, Scotch, stylo faux billets etc)",
+          "ustensiles": "Ustensiles",
           "rouleaux_cb": "Rouleaux CB"
         }
       },

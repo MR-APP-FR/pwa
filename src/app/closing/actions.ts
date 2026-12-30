@@ -148,6 +148,10 @@ export async function submitClosingForm(formData: FormData): Promise<SubmitClosi
   const seauPhotoSourceRaw = formData.get('seauPhotoSource');
   const seauPhotoCapturedAtMsRaw = formData.get('seauPhotoCapturedAtMs');
   const seauPhoto = formData.get('seauPhoto');
+  const reviews = nullableNumber(formData, 'avisGoogleCount');
+  if (reviews !== null && (!Number.isSafeInteger(reviews) || reviews < 0 || reviews > 2147483647)) {
+    return { ok: false, error: 'Nombre d’avis Google invalide.' };
+  }
   const nettoyageFaitRaw = formData.get('nettoyageFait');
   const nettoyageRaison = nullableText(formData, 'nettoyageRaison');
 
@@ -230,7 +234,7 @@ export async function submitClosingForm(formData: FormData): Promise<SubmitClosi
       supabase.from('site').select('latitude, longitude').eq('id', siteId).maybeSingle(),
       supabase
         .from('opening_form')
-        .select('client_lat, client_lng')
+        .select('client_lat, client_lng, avis_google_live')
         .eq('site_id', siteId)
         .eq('date', date)
         .maybeSingle(),
@@ -428,7 +432,7 @@ export async function submitClosingForm(formData: FormData): Promise<SubmitClosi
               photo_seau_captured_at: null,
             }),
         checklist: parseChecklist(formData),
-        avis_google_count: nullableNumber(formData, 'avisGoogleCount') ?? 0,
+        avis_google_count: reviews ?? openingRow?.avis_google_live ?? 0,
         force_reason: needsForce ? forceReason : null,
         force_early: Boolean(forceCheck.needsForce && forceCheck.early),
         force_distance_m: forceCheck.needsForce ? forceCheck.distanceM : null,

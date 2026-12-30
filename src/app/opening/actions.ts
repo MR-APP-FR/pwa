@@ -1,7 +1,7 @@
 'use server';
 
 import { SUMUP_ENABLED } from '../../lib/cashReporting';
-
+import { isOpeningPayloadValid } from '../../lib/openingChecks';
 import { requireEmployeeSession } from '../../lib/auth/employee';
 import { evaluateOpeningForce } from '../../lib/geo';
 import { dateIsoToJourSemaineKey } from '../../lib/parisTime';
@@ -120,7 +120,7 @@ function parseInput(formData: FormData): SubmitOpeningInput | { error: string } 
 
   let panneaux: SubmitOpeningInput['panneaux'] = null;
   let affaires: SubmitOpeningInput['affaires'] = null;
-  if (isChronoDay) {
+  {
     const panneauxRaw = parseJsonObject(formData, 'panneaux');
     const affairesRaw = parseJsonObject(formData, 'affaires');
     if (!panneauxRaw || typeof panneauxRaw !== 'object' || Array.isArray(panneauxRaw)) {
@@ -128,6 +128,9 @@ function parseInput(formData: FormData): SubmitOpeningInput | { error: string } 
     }
     if (!affairesRaw || typeof affairesRaw !== 'object' || Array.isArray(affairesRaw)) {
       return { error: 'Affaires manquantes.' };
+    }
+    if (!isOpeningPayloadValid(panneauxRaw, affairesRaw, isChronoDay)) {
+      return { error: 'Contrôles des panneaux ou du stock incomplets.' };
     }
     panneaux = panneauxRaw as SubmitOpeningInput['panneaux'];
     affaires = affairesRaw as SubmitOpeningInput['affaires'];
@@ -310,7 +313,7 @@ export async function submitOpeningForm(formData: FormData): Promise<SubmitOpeni
       if (rpcError) {
         return {
           ok: false,
-          error: `Ouverture enregistrée, mais l'alerte manques lundi a échoué : ${rpcError.message}`,
+          error: `Ouverture enregistrée, mais l’alerte de stock ou de panneaux a échoué : ${rpcError.message}`,
         };
       }
     }

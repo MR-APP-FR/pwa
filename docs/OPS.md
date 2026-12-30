@@ -19,7 +19,8 @@ Les crons **Vercel** du CRM sont **désactivés** (`admin-desktop-app/vercel.jso
 | `bureau-birthdays-utc4` | `0 4 * * *` | 06:00 | SQL `internal.post_bureau_birthdays()` — Bureau titre `Anniversaire` (🎂 Anniversaire de X + date) |
 | `bureau-birthdays-utc5` | `0 5 * * *` | 07:00 | Idem (2e passage si le 1er a loupé / fuseau) |
 | `bureau-weekly-utc7` | `0 7 * * 1` | lundi 09:00 | SQL `internal.post_bureau_weekly()` — stub hebdo Bureau ; enrichissement URSSAF Edge `bureau-weekly-digest` à l’ouverture Messages CRM |
-| `cr-auto-monthly-utc7` | `0 7 1 * *` | 1er du mois 09:00 | SQL `internal.post_cr_auto_monthly()` — canal `bureau`, taux de déclaration (`onoff` On **ou** `declaree`) |
+| `google-review-reminder-paris` | `0 12,13 * * *` | 14 h Paris | À 14 h Paris, internal.google_review_reminders appelle internal.post_staff_dm_push (staff-push) pour chaque membre du binôme planifié sur un manège ouvert sans avis, hors fermeture et maintenance. Déduplication par personne, date et site. |
+| `cr-auto-monthly-utc7` | `0 7 1 * *` | 1er du mois 09:00 | SQL `internal.post_cr_auto_monthly()` — canal `bureau`, taux de déclaration, nombre et part des non-déclarés (`onoff` On **ou** `declaree`) |
 | `ca-monthly-compare-utc7` | `0 7 1 * *` | 1er du mois 09:00 | SQL `internal.post_ca_monthly_compare()` — canal `ca`, CA mois clos vs N-1 / N-2 |
 | `ca-monthly-compare-utc8` | `0 8 1 * *` | 1er du mois 10:00 | Idem (2e passage DST ; fenêtre Paris 8–10) |
 | `ca-daily-pdf-utc19` | `0 19 * * *` | 21:00 | Edge `ca-daily-pdf` : stub canal CA (`📈 CA du jour`, corps vide, PDF au clic) |
@@ -89,7 +90,7 @@ Secrets Edge (dashboard Supabase, pas git) : `SUPABASE_URL`, `SUPABASE_SERVICE_R
 | Carte parking soir | PWA | RPC `report_closing_parking_card` → Bureau (perdue / toujours absente / retrouvée) |
 | Nettoyage Non à la fermeture | PWA | RPC `report_closing_nettoyage_skipped` → Bureau |
 | Stock bas à l’ouverture | PWA | RPC `report_opening_low_stock_to_bureau` → Bureau (feuilles renseignées < 10 ou tickets < 500) |
-| Manques lundi (panneaux / affaires Non) | PWA | RPC `report_monday_opening_issues_to_bureau` → Bureau (`monday_opening_issues`) |
+| Manques à l’ouverture (panneaux / affaires Non) | PWA | RPC `report_monday_opening_issues_to_bureau` → Bureau (`monday_opening_issues`) |
 | Rafraîchir catégories staff | CRM Filtres Staff → Rafraîchir | RPC `compute_staff_pool_scores` (force) — aussi cron lundi auto |
 | Création employé | CRM | `public.user` + login (pas d’Auth) ; claim PWA à la 1re connexion |
 | Login / claim MDP terrain | PWA → Edge `claim-login` | crée Auth si absent, sinon vérifie MDP |
@@ -112,7 +113,7 @@ Secrets Edge (dashboard Supabase, pas git) : `SUPABASE_URL`, `SUPABASE_SERVICE_R
 | `report_closing_nettoyage_skipped` | fermeture (RPC) | message Bureau nettoyage Non |
 | `notify_opening_missing` / `notify_closing_missing` | Edge cron | message Bureau relance |
 | `report_opening_low_stock_to_bureau` | ouverture (RPC) | message Bureau stock feuilles / tickets bas |
-| `report_monday_opening_issues_to_bureau` | ouverture lundi (RPC) | message Bureau panneaux / affaires manquants |
+| `report_monday_opening_issues_to_bureau` | ouverture quotidienne (RPC) | message Bureau panneaux / affaires manquants |
 | `resolve_pannes_from_opening` | RPC ouverture | cloture tickets + message Inter |
 | `staff_message_site_ids_one_zone` | `staff_message` | un message = Tous ou une zone |
 | `set_updated_at` | plusieurs tables | `updated_at` |

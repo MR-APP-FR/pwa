@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useMemo } from 'react';
+import { GoogleReviewCounter } from '../components/home/GoogleReviewCounter';
 import { AssignmentBanner } from '../components/home/AssignmentBanner';
 import { LateOpeningPrompt } from '../components/home/LateOpeningPrompt';
 import { HomeAssistantCard } from '../components/home/HomeAssistantCard';
@@ -177,6 +178,7 @@ export default function HomePage() {
         nextHoursLabel={nextHoursLabel}
         todayWeather={todayWeather ?? null}
       />
+      {todayMission && !todayMission.closed && <GoogleReviewCounter key={todayIso + todayMission.site_id} siteId={todayMission.site_id} date={todayIso} />}
       <LateOpeningPrompt todayMission={todayMission} todayIso={todayIso} />
 
       <div className="grid grid-cols-2 gap-2.5">

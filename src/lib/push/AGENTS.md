@@ -1,5 +1,7 @@
 # Web Push (abonnement PWA)
 
+À 14 h Paris, internal.google_review_reminders appelle internal.post_staff_dm_push (staff-push) pour chaque membre du binôme planifié sur un manège ouvert sans avis, hors fermeture et maintenance. Déduplication par personne, date et site.
+
 ## Métier
 
 Notifications navigateur pour messages staff, relances ouverture / fermeture tardives, rappel dispos mardi 10h.

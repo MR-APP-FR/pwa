@@ -4,82 +4,13 @@ import { useThemeColors } from '../../hooks/useThemeColors';
 import { useTranslation } from '../../hooks/useTranslation';
 import { YesNoToggle } from '../common/YesNoToggle';
 import { RADIUS } from '../../constants/design';
-import type { OpeningAffaires, OpeningPanneaux } from '../../database/types/forms.types';
+import {
+  PANNEAUX_COLLES_KEYS, PANNEAUX_VOLANTS_KEYS, supplyKeys,
+  type AffaireKey, type PanneauKey, type PanneauxState, type AffairesState,
+} from '../../lib/openingChecks';
 
-export const PANNEAUX_COLLES_KEYS = ['prix', 'consigne_securite', 'info'] as const;
-export const PANNEAUX_VOLANTS_KEYS = ['reviens_5mn', 'en_panne', 'pause_dej'] as const;
-export const AFFAIRES_KEYS = ['produits_entretien', 'fournitures', 'rouleaux_cb'] as const;
-
-export type PanneauKey = (typeof PANNEAUX_COLLES_KEYS)[number] | (typeof PANNEAUX_VOLANTS_KEYS)[number];
-export type AffaireKey = (typeof AFFAIRES_KEYS)[number];
-
-export type PanneauxState = Record<PanneauKey, boolean | null>;
-export type AffairesState = Record<
-  AffaireKey,
-  { present: boolean | null; reste: string }
->;
-
-export function emptyPanneauxState(): PanneauxState {
-  return {
-    prix: null,
-    consigne_securite: null,
-    info: null,
-    reviens_5mn: null,
-    en_panne: null,
-    pause_dej: null,
-  };
-}
-
-export function emptyAffairesState(): AffairesState {
-  return {
-    produits_entretien: { present: null, reste: '' },
-    fournitures: { present: null, reste: '' },
-    rouleaux_cb: { present: null, reste: '' },
-  };
-}
-
-export function areMondayChecksComplete(
-  panneaux: PanneauxState,
-  affaires: AffairesState,
-): boolean {
-  for (const key of [...PANNEAUX_COLLES_KEYS, ...PANNEAUX_VOLANTS_KEYS]) {
-    if (panneaux[key] === null) return false;
-  }
-  for (const key of AFFAIRES_KEYS) {
-    const item = affaires[key];
-    if (item.present === null) return false;
-    if (item.present === false && item.reste.trim().length === 0) return false;
-  }
-  return true;
-}
-
-export function buildMondayPayload(
-  panneaux: PanneauxState,
-  affaires: AffairesState,
-): { panneaux: OpeningPanneaux; affaires: OpeningAffaires } | null {
-  if (!areMondayChecksComplete(panneaux, affaires)) return null;
-
-  const panneauxOut = {} as OpeningPanneaux;
-  for (const key of [...PANNEAUX_COLLES_KEYS, ...PANNEAUX_VOLANTS_KEYS]) {
-    panneauxOut[key] = panneaux[key] === true;
-  }
-
-  const affairesOut = {} as OpeningAffaires;
-  for (const key of AFFAIRES_KEYS) {
-    const item = affaires[key];
-    const present = item.present === true;
-    const resteRaw = item.reste.trim();
-    const reste = present ? null : Number(resteRaw);
-    affairesOut[key] = {
-      present,
-      reste: present || !Number.isFinite(reste) ? null : reste,
-    };
-  }
-
-  return { panneaux: panneauxOut, affaires: affairesOut };
-}
-
-interface MondayOpeningChecksProps {
+interface OpeningChecksProps {
+  monday: boolean;
   mode?: 'all' | 'panneaux' | 'affaires';
   panneaux: PanneauxState;
   onPanneauChange: (key: PanneauKey, value: boolean) => void;
@@ -171,7 +102,8 @@ function PanneauSubgroup({
   );
 }
 
-export function MondayOpeningChecks({
+export function OpeningChecks({
+  monday,
   mode = 'all',
   panneaux,
   onPanneauChange,
@@ -180,7 +112,7 @@ export function MondayOpeningChecks({
   onAffaireResteChange,
   fieldError,
   disabled = false,
-}: MondayOpeningChecksProps) {
+}: OpeningChecksProps) {
   const { colors } = useThemeColors();
   const { t } = useTranslation();
   const yesLabel = t('forms.opening.fondDeCaisseYes');
@@ -237,8 +169,9 @@ export function MondayOpeningChecks({
           <p className="text-sm" style={{ color: colors.TEXT_SECONDARY }}>
             {t('forms.opening.affaires.intro')}
           </p>
-          {AFFAIRES_KEYS.map((key) => {
+          {supplyKeys(monday).map((key) => {
             const item = affaires[key];
+            if (disabled && item.present === null) return null;
             return (
               <div key={key} className="space-y-2">
                 <label className="text-sm font-medium leading-snug" style={{ color: colors.TEXT_PRIMARY }}>

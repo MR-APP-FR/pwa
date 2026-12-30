@@ -12,6 +12,7 @@ import { useCurrentUser } from './useCurrentUser';
 
 export interface MissionFormsStatus {
   hasOpening: boolean;
+  reviews: number;
   hasClosing: boolean;
   openingLat: number | null;
   openingLng: number | null;
@@ -26,13 +27,13 @@ export function useMissionForms(siteId: number | undefined, dateIso: string | un
     enabled: employeeId !== null && siteId != null && !!dateIso,
     queryFn: async () => {
       if (employeeId === null || siteId == null || !dateIso) {
-        return { hasOpening: false, hasClosing: false, openingLat: null, openingLng: null };
+        return { reviews: 0, hasOpening: false, hasClosing: false, openingLat: null, openingLng: null };
       }
       const supabase = createClient();
       const [openRes, closeRes] = await Promise.all([
         supabase
           .from('opening_form')
-          .select('id, client_lat, client_lng')
+          .select('id, client_lat, client_lng, avis_google_live')
           .eq('site_id', siteId)
           .eq('date', dateIso)
           .maybeSingle(),
@@ -61,6 +62,7 @@ export function useMissionForms(siteId: number | undefined, dateIso: string | un
           : null;
 
       return {
+        reviews: openRes.data?.avis_google_live ?? 0,
         hasOpening: openRes.data != null,
         hasClosing: closeRes.data != null,
         openingLat,
@@ -68,5 +70,6 @@ export function useMissionForms(siteId: number | undefined, dateIso: string | un
       };
     },
     staleTime: 0,
+    refetchInterval: query => query.state.data?.hasOpening && !query.state.data?.hasClosing ? 60000 : false,
   });
 }

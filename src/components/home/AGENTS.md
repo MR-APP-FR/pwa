@@ -1,5 +1,7 @@
 # Accueil PWA (`/`)
 
+[GoogleReviewCounter](GoogleReviewCounter.tsx) · Mission du jour ouverte et non fermée. Compteur commun via la RPC adjust_google_reviews (±1). Actualisation après mutation et chaque minute pendant la mission.
+
 ## Métier
 
 Écran d’atterrissage après login. L’employé voit son affectation du jour, la météo encourageante (popup), les raccourcis mission, les badges (messages, planning assigné, dispos), la bannière push et la relance ouverture tardive.
