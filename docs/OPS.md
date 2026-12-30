@@ -88,7 +88,7 @@ Secrets Edge (dashboard Supabase, pas git) : `SUPABASE_URL`, `SUPABASE_SERVICE_R
 | Carte parking matin | PWA | Non → RPC `report_parking_card_missing` (Bureau + zone ; DM au dernier déclarant « présente »). Oui après absence → RPC `report_parking_card_present` (Bureau retrouvée, plus de relance) |
 | Carte parking soir | PWA | RPC `report_closing_parking_card` → Bureau (perdue / toujours absente / retrouvée) |
 | Nettoyage Non à la fermeture | PWA | RPC `report_closing_nettoyage_skipped` → Bureau |
-| Stock bas à l’ouverture | PWA | RPC `report_opening_low_stock_to_bureau` → Bureau (feuilles/FDJ < 10 / tickets < 500) |
+| Stock bas à l’ouverture | PWA | RPC `report_opening_low_stock_to_bureau` → Bureau (feuilles renseignées < 10 ou tickets < 500) |
 | Manques lundi (panneaux / affaires Non) | PWA | RPC `report_monday_opening_issues_to_bureau` → Bureau (`monday_opening_issues`) |
 | Rafraîchir catégories staff | CRM Filtres Staff → Rafraîchir | RPC `compute_staff_pool_scores` (force) — aussi cron lundi auto |
 | Création employé | CRM | `public.user` + login (pas d’Auth) ; claim PWA à la 1re connexion |
@@ -164,3 +164,9 @@ Non exhaustif ; les messages de commit sont la trace fine.
 - Envoi planning N+1 + push (`2600d13`)
 - Chrono mercredi ouvertures (`52ccda1`) ; passé au lundi + alerte hors borne (août 2026)
 - Toolbars, badge fermetures tardives (`667a574`)
+
+## Pointage CRM des enveloppes
+
+Les RPC `get_cash_controls`, `save_cash_control` et `read_cash_control_events` vérifient la session admin. Le test [cash_controls.sql](../supabase/tests/cash_controls.sql) s’exécute uniquement sur une base locale vide. Il crée ses propres rôles et données dans une transaction annulée. La migration 20261230090000 dépend de 20261230070000. La PWA continue à écrire dans `closing_form`. Le pointage ne déclenche aucun nouveau message, cron ou arrêt des feuilles de jour.
+
+Après les deux migrations, activer `NEXT_PUBLIC_CASH_CONTROL=true` et `NEXT_PUBLIC_ESP_SUMUP=true` côté CRM puis `NEXT_PUBLIC_ESP_SUMUP=true` côté PWA. Un retour à la version précédente des applications conserve les montants et le journal en base.

@@ -1,8 +1,10 @@
 # Ouverture terrain
 
+Omettre le stock ne bloque jamais l’ouverture et ne déclenche aucune alerte feuilles. Préserver la différence entre vide et zéro (stock épuisé). L’alerte tickets reste indépendante. Avant activation, la colonne texte historique reçoit une chaîne vide si le champ est omis. Après migration et activation, elle reçoit NULL.
+
 ## Métier
 
-Le teneur (ou le double) valide l’ouverture du manège : feuilles de jour, tickets, fond caisse (**montant par site** via `site_infos.fond_caisse`, défaut 100 €), observations, GPS **vs GPS habituel du manège** (`site.latitude/longitude`, seuil 200 m), chrono **lundi** (2 min 25–35, sinon retry puis alerte Bureau + intervention urgente), option carte parking si configurée sur le site. Trop loin ou GPS absent → **ouverture forcée** (Remarque obligatoire) + alerte Bureau. Seuils stock : feuilles / FDJ < 10 ou tickets < 500 → alerte Bureau (idempotent site × jour × type). **Lundi** : checklist panneaux + affaires (`opening_form.panneaux` / `affaires`) ; manquants → Bureau `monday_opening_issues` ; **pompons** si `site_infos.pompon` → `daily_info.pompon`.
+Le teneur (ou le double) valide l’ouverture du manège : stock de feuilles de jour facultatif, tickets, fond caisse (**montant par site** via `site_infos.fond_caisse`, défaut 100 €), observations, GPS **vs GPS habituel du manège** (`site.latitude/longitude`, seuil 200 m), chrono **lundi** (2 min 25–35, sinon retry puis alerte Bureau + intervention urgente), option carte parking si configurée sur le site. Trop loin ou GPS absent → **ouverture forcée** (Remarque obligatoire) + alerte Bureau. Seuils stock : feuilles / FDJ < 10 ou tickets < 500 → alerte Bureau (idempotent site × jour × type). **Lundi** : checklist panneaux + affaires (`opening_form.panneaux` / `affaires`) ; manquants → Bureau `monday_opening_issues` ; **pompons** si `site_infos.pompon` → `daily_info.pompon`.
 
 ## Écran
 

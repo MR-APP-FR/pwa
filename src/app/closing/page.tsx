@@ -28,6 +28,7 @@ import { LockedPhotoThumb } from '../../components/forms/LockedPhotoThumb';
 import type { ClosingFormData } from '../../types/form.types';
 import Image from 'next/image';
 import { submitClosingForm } from './actions';
+import { SUMUP_ENABLED } from '../../lib/cashReporting';
 import { isBrowserOffline } from '../../lib/offline';
 import { compressImageFile } from '../../lib/compressImageFile';
 import { formatDateTime, formatMissionDate } from '../../lib/formatDate';
@@ -98,6 +99,12 @@ const EARLY_SECTIONS: ClosingSection[] = [
     fields: [
       { key: 'recetteTotale', labelKey: 'forms.closing.recetteTotale', unit: 'eur', required: true },
       { key: 'carteBleue', labelKey: 'forms.closing.carteBleue', unit: 'eur' },
+      {
+        key: 'espSumup',
+        labelKey: 'forms.closing.espSumup',
+        unit: 'eur',
+        required: true,
+      },
       { key: 'confiserie', labelKey: 'forms.closing.confiserie', unit: 'eur' },
       {
         key: 'nombreEnfants',
@@ -152,6 +159,7 @@ const FORM_FIELD_TO_FORMDATA_KEY: Record<ClosingFieldKey, string | null> = {
   missionId: null,
   recetteTotale: 'recetteTotale',
   carteBleue: 'carteBleue',
+  espSumup: 'espSumup',
   nombreEnfants: 'nbEnfants',
   ticketsOuverture: 'ticketsOuverture',
   ticketsFermeture: 'ticketsFermeture',
@@ -217,6 +225,7 @@ function ClosingContent() {
     missionId,
     recetteTotale: null,
     carteBleue: null,
+    espSumup: null,
     nombreEnfants: null,
     ticketsOuverture: null,
     ticketsFermeture: null,
@@ -263,6 +272,7 @@ function ClosingContent() {
   const [missingOpen, setMissingOpen] = useState(false);
 
   // X = espèces enveloppe ; Y = CB enveloppe (null → 0). Pas stockés en base.
+  // Esp. SumUp détaille la recette et ne constitue pas une sortie de caisse.
   // Sorties espèces : CB + rémunérations + payé manquante récupérée + frais.
   const enveloppeEspeces =
     (form.recetteTotale ?? 0) -
@@ -286,6 +296,7 @@ function ClosingContent() {
       missionId,
       recetteTotale: numFromDb(existingClosing.recette_totale),
       carteBleue: numFromDb(existingClosing.carte_bleue),
+      espSumup: numFromDb(existingClosing.esp_sumup),
       nombreEnfants: existingClosing.nb_enfants,
       ticketsOuverture: existingClosing.tickets_ouverture,
       ticketsFermeture: existingClosing.tickets_fermeture,
@@ -411,6 +422,7 @@ function ClosingContent() {
   const formValid =
     equipment.complete &&
     form.recetteTotale !== null &&
+    (!SUMUP_ENABLED || form.espSumup !== null) &&
     photoFile !== null &&
     form.telecollectePhotoSource !== null &&
     parkingSatisfied &&
@@ -424,6 +436,7 @@ function ClosingContent() {
     const items: string[] = [];
     if (!equipment.complete) items.push(t('equipment.incomplete'));
     if (form.recetteTotale === null) items.push(t('forms.closing.recetteTotale'));
+    if (SUMUP_ENABLED && form.espSumup === null) items.push(t('forms.closing.espSumup'));
     if (showConfiserie && form.confiserie === null) items.push(t('forms.closing.confiserie'));
     if (photoFile === null || form.telecollectePhotoSource === null) {
       items.push(t('forms.closing.telecollectePhoto'));
@@ -449,6 +462,7 @@ function ClosingContent() {
     return items;
   }, [
     form.recetteTotale,
+    form.espSumup,
     form.confiserie,
     form.telecollectePhotoSource,
     photoFile,
@@ -472,6 +486,7 @@ function ClosingContent() {
     if (
       key === 'recetteTotale' ||
       key === 'carteBleue' ||
+      key === 'espSumup' ||
       key === 'payeDuJour' ||
       key === 'payeDuDouble' ||
       key === 'payeManquanteRecuperee' ||
@@ -483,7 +498,8 @@ function ClosingContent() {
 
   function renderNumericSection(section: ClosingSection) {
     const fields = section.fields.filter(
-      (f) => f.key !== 'confiserie' || showConfiserie,
+      (f) => (f.key !== 'confiserie' || showConfiserie) &&
+        (f.key !== 'espSumup' || (isLocked ? form.espSumup !== null : SUMUP_ENABLED)),
     );
     if (fields.length === 0) return null;
     return (
@@ -496,12 +512,19 @@ function ClosingContent() {
                 value={form[key] as number | null}
                 onChange={(v) => updateNumericField(key, v)}
                 unit={unit}
+                captureEuros={key === 'espSumup'}
+                placeholder={key === 'espSumup' ? t('forms.closing.espSumupPlaceholder') : undefined}
                 required={required || (key === 'confiserie' && showConfiserie)}
                 error={fieldError === key}
                 inputMode={inputMode ?? 'decimal'}
                 helpText={helpKey ? t(helpKey) : undefined}
                 readOnly={isLocked}
               />
+              {key === 'espSumup' && !isLocked && (
+                <p className="text-xs" style={{ color: colors.TEXT_SECONDARY }}>
+                  {t('forms.closing.espSumupHelp')}
+                </p>
+              )}
               {key === 'frais' && (form.frais ?? 0) > 0 && !isLocked ? (
                 <p className="text-xs" style={{ color: colors.TEXT_SECONDARY }}>
                   {t('forms.closing.fraisRaisonViaRemarque')}
@@ -559,6 +582,11 @@ function ClosingContent() {
     if (form.recetteTotale === null) {
       setFieldError('recetteTotale');
       setSubmitError(t('forms.closing.step1Error'));
+      return false;
+    }
+    if (SUMUP_ENABLED && form.espSumup === null) {
+      setFieldError('espSumup');
+      setSubmitError(t('forms.closing.espSumupHelp'));
       return false;
     }
     if (!photoFile || !form.telecollectePhotoSource) {
@@ -699,6 +727,7 @@ function ClosingContent() {
         fd.set('date', date);
 
         for (const { key } of ALL_NUMERIC_FIELDS) {
+          if (key === 'espSumup' && !SUMUP_ENABLED) continue;
           const dataKey = FORM_FIELD_TO_FORMDATA_KEY[key];
           if (!dataKey) continue;
           const value = form[key];
@@ -1244,6 +1273,11 @@ function ClosingContent() {
                     card: formatEurAmount(enveloppeCb),
                   })}
                 </p>
+                {form.espSumup !== null && (
+                  <p className="text-sm font-medium" style={{ color: colors.TEXT_PRIMARY }}>
+                    {t('forms.closing.espSumupSummary', { amount: formatEurAmount(form.espSumup) })}
+                  </p>
+                )}
                 <label className="flex min-h-[44px] items-start gap-3 text-sm font-medium">
                   <input
                     type="checkbox"

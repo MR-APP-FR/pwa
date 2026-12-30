@@ -1,5 +1,7 @@
 'use server';
 
+import { SUMUP_ENABLED } from '../../lib/cashReporting';
+
 import { requireEmployeeSession } from '../../lib/auth/employee';
 import { evaluateOpeningForce } from '../../lib/geo';
 import { dateIsoToJourSemaineKey } from '../../lib/parisTime';
@@ -22,7 +24,7 @@ interface SubmitOpeningInput {
   /** Format ISO date YYYY-MM-DD — date de la mission */
   date: string;
   /** Texte libre validé côté UI (X ou X/Y) — cf. GRE-107 */
-  feuillesDeJour: string;
+  feuillesDeJour: string | null;
   ticketsOuverture: number;
   fondCaisse100: boolean;
   observations: string | null;
@@ -68,7 +70,7 @@ function parseFeuillesCount(raw: string): number | null {
 function parseInput(formData: FormData): SubmitOpeningInput | { error: string } {
   const siteId = Number(formData.get('siteId'));
   const date = String(formData.get('date') ?? '');
-  const feuillesDeJour = String(formData.get('feuillesDeJour') ?? '').trim();
+  const feuillesDeJour = String(formData.get('feuillesDeJour') ?? '').trim() || null;
   const ticketsOuvertureRaw = formData.get('ticketsOuverture');
   const ticketsOuverture = Number(ticketsOuvertureRaw);
   const fondCaisse100 = formData.get('fondCaisse100') === '1';
@@ -133,7 +135,6 @@ function parseInput(formData: FormData): SubmitOpeningInput | { error: string } 
 
   if (!Number.isFinite(siteId) || siteId <= 0) return { error: 'Site invalide.' };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: 'Date invalide.' };
-  if (feuillesDeJour.length === 0) return { error: 'Feuilles de jour manquantes.' };
   if (ticketsOuvertureRaw === null || !Number.isFinite(ticketsOuverture)) {
     return { error: "Nombre de tickets d'ouverture manquant" };
   }
@@ -224,7 +225,8 @@ export async function submitOpeningForm(formData: FormData): Promise<SubmitOpeni
         equipment_report: report,
         user_id: session.userId,
         date: parsed.date,
-        feuilles_de_jour: parsed.feuillesDeJour,
+        // Avant la migration SumUp, la colonne texte est NOT NULL. Vide ne signifie pas zéro.
+        feuilles_de_jour: parsed.feuillesDeJour ?? (SUMUP_ENABLED ? null : ''),
         tickets_ouverture: parsed.ticketsOuverture,
         fond_caisse_100: parsed.fondCaisse100,
         observations: parsed.observations,
@@ -314,7 +316,7 @@ export async function submitOpeningForm(formData: FormData): Promise<SubmitOpeni
     }
   }
 
-  const feuillesCount = parseFeuillesCount(parsed.feuillesDeJour);
+  const feuillesCount = parsed.feuillesDeJour ? parseFeuillesCount(parsed.feuillesDeJour) : null;
   const lowFeuilles = feuillesCount != null && feuillesCount < 10;
   const lowTickets = parsed.ticketsOuverture < 500;
   if (lowFeuilles || lowTickets) {

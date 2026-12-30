@@ -78,6 +78,8 @@ Changement aussi côté CRM → rappeler dans le commit que l’autre dépôt do
 
 Contrôles du 30/12/2026 · PWA et CRM partagent la migration `20261230060000_equipment_checks`. Le catalogue `equipment_fault` est commun, sans inférence par nom de sujet. Les options exclues sont dans `sujets.disabled_faults`. Historique `equipment_check` par site, jour, auteur et phase. Aucun effet sur les notes.
 
+**Contrôle de caisse · 30/12/2026.** Les feuilles de jour restent disponibles et facultatives. Appliquer la migration PWA `20261230070000_gre_optional_daily_sheets_esp_sumup.sql` avant de construire les deux applications avec `NEXT_PUBLIC_ESP_SUMUP=true`. D’abord le CRM, puis la PWA. Par défaut, les requêtes restent compatibles avec l’ancien schéma. L’activation de SumUp ne supprime pas le papier.
+
 ## Interventions du 30 décembre 2026
 
 Migration PWA 20261230080000_intervention_review. Le motif inspect est réservé à la reprise des anciens dossiers. review_reason permet de préciser un ticket ouvert via classify_intervention. archived_reason distingue les archives sans réparation. Les motifs other sont distingués par leur texte normalisé. Les reprises ne créent aucun contrôle terrain et ne modifient aucune note.
@@ -85,6 +87,8 @@ Migration PWA 20261230080000_intervention_review. Le motif inspect est réservé
 ## Contre-vérifications du 30 décembre 2026
 
 Migration PWA 20261230100000_equipment_rechecks. Demande par manège et sujet actif depuis Interventions → Contrôles. Le champ recheck de la réponse identifie la demande affichée. Seule une ouverture validée peut y répondre. Un OK doit être examiné par la direction. Les tickets liés restent ouverts et les notes inchangées.
+
+**CA → Enveloppes · version A.** Le pointage et le journal utilisent des RPC réservées aux administrateurs et l’identité de session. Migration PWA `20261230090000_gre_cash_controls.sql` après `20261230070000`. Option CRM `NEXT_PUBLIC_CASH_CONTROL=true` désactivée par défaut, indépendante de l’arrêt du papier. Voir le guide [CA](../admin-desktop-app/components/crm/cr/AGENTS.md).
 
 ## Requalification à l’ouverture · 30 décembre 2026
 

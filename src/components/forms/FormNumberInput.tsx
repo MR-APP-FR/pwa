@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+import { parseEuroAmount } from '../../lib/euroAmount';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { useTranslation } from '../../hooks/useTranslation';
 import { RADIUS } from '../../constants/design';
@@ -23,6 +25,7 @@ interface FormNumberInputProps {
   placeholder?: string;
   inputMode?: 'decimal' | 'numeric';
   readOnly?: boolean;
+  captureEuros?: boolean;
 }
 
 export function FormNumberInput({
@@ -36,12 +39,17 @@ export function FormNumberInput({
   placeholder,
   inputMode = 'decimal',
   readOnly = false,
+  captureEuros = false,
 }: FormNumberInputProps) {
   const { colors } = useThemeColors();
   const { t } = useTranslation();
 
   const borderColor = error ? colors.DANGER : colors.BORDER;
-  const displayValue = value === null ? '' : String(value);
+  // Garder le séparateur et les zéros pendant la saisie de centimes (12,05).
+  const [draft, setDraft] = useState<string | null>(null);
+  const displayValue = captureEuros && !readOnly && draft !== null
+    ? draft
+    : value === null ? '' : String(value);
   const resolvedPlaceholder =
     placeholder ??
     (unit === 'eur'
@@ -84,11 +92,18 @@ export function FormNumberInput({
           placeholder={readOnly ? undefined : resolvedPlaceholder}
           onChange={(e) => {
             if (readOnly) return;
-            onChange(parseNumber(e.target.value));
+            const raw = e.target.value;
+            if (captureEuros) {
+              setDraft(raw);
+              onChange(parseEuroAmount(raw));
+            } else {
+              onChange(parseNumber(raw));
+            }
           }}
           readOnly={readOnly}
           aria-required={required && !readOnly}
-          aria-invalid={error}
+          aria-invalid={error || (captureEuros && !!draft && value === null)}
+          aria-label={label}
           aria-readonly={readOnly}
           className={`min-h-[48px] w-full border px-3 py-3 text-base ${unit === 'eur' ? 'rounded-r-xl rounded-l-none' : 'rounded-xl'}${readOnly ? ' cursor-default' : ''}`}
           style={{

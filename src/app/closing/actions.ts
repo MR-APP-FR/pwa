@@ -1,5 +1,7 @@
 'use server';
 
+import { parseEuroAmount } from '../../lib/euroAmount';
+import { SUMUP_ENABLED } from '../../lib/cashReporting';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { requireEmployeeSession } from '../../lib/auth/employee';
 import type { PhotoSource } from '../../database/types';
@@ -133,6 +135,10 @@ export async function submitClosingForm(formData: FormData): Promise<SubmitClosi
   const siteId = Number(formData.get('siteId'));
   const date = String(formData.get('date') ?? '');
   const recetteTotale = Number(formData.get('recetteTotale'));
+  const espSumup = parseEuroAmount(formData.get('espSumup'));
+  if (SUMUP_ENABLED && espSumup === null) {
+    return { ok: false, error: 'Indique les espèces enregistrées sur SumUp, ou 0 € si aucune.' };
+  }
   const photoSourceRaw = formData.get('photoSource');
   const photoCapturedAtMsRaw = formData.get('photoCapturedAtMs');
   const photo = formData.get('photo');
@@ -372,6 +378,7 @@ export async function submitClosingForm(formData: FormData): Promise<SubmitClosi
         date,
         recette_totale: recetteTotale,
         carte_bleue: nullableNumber(formData, 'carteBleue'),
+        ...(SUMUP_ENABLED ? { esp_sumup: espSumup } : {}),
         nb_enfants: nullableNumber(formData, 'nbEnfants'),
         tickets_ouverture: nullableNumber(formData, 'ticketsOuverture'),
         tickets_fermeture: nullableNumber(formData, 'ticketsFermeture'),

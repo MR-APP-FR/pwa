@@ -1,5 +1,7 @@
 # Fermeture terrain
 
+La case papier reste facultative si configurée. Avec `NEXT_PUBLIC_ESP_SUMUP=true`, saisir les espèces enregistrées sur SumUp après la CB, y compris 0. Montant positif ou nul, au centime. La validation de l’enveloppe est réinitialisée si ce chiffre change. Cette ventilation est déjà incluse dans la recette et ne modifie pas l’enveloppe. Les anciennes fermetures sans montant restent lisibles. Vérifier la saisie avec `node --test scripts/esp-sumup.test.mjs` (Node 22.18+).
+
 ## Métier
 
 Fin de journée : chiffres caisse, checklist, photo télécollecte, enveloppe, GPS ancré sur le **GPS habituel du manège** (`site.latitude/longitude`, pas l’ouverture du jour). Ordre UI : **Remarques** (seule case libre-texte, en tête) → **Rémunération** (recette / CB / confiserie si site / enfants / payes / frais) → **Points caisse** → **Tickets** → … → **Nettoyage & photo** (seau + télécollecte). Pas de sous-champs « raison » : frais > 0, parking soir = Non, nettoyage = non, et forçage réutilisent `observations` (copié en `frais_raison` / `photo_parking_raison` / `nettoyage_raison` / `force_reason` à la soumission). Nettoyage : `nettoyage_fait` + photo seau si oui. Frais déduits du calcul enveloppe. Fermeture forcée alerte Bureau ; bannières PWA pour **chaque** motif actif. Heure effective = `site_day_hours.ferme` du jour sinon `heures_semaine.ferme`.

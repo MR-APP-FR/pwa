@@ -10,6 +10,7 @@ export interface ClosingFormData {
   missionId: number;
   recetteTotale: number | null;
   carteBleue: number | null;
+  espSumup: number | null;
   nombreEnfants: number | null;
   ticketsOuverture: number | null;
   ticketsFermeture: number | null;

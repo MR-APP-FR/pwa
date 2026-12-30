@@ -33,7 +33,8 @@ export interface OpeningFormRow {
   site_id: number;
   user_id: number;
   date: string;
-  feuilles_de_jour: string;
+  /** Stock de feuilles papier facultatif, zéro si le stock est épuisé. */
+  feuilles_de_jour: string | null;
   tickets_ouverture: number;
   fond_caisse_100: boolean;
   observations: string | null;
@@ -74,6 +75,7 @@ export interface ClosingFormRow {
   date: string;
   recette_totale: string;
   carte_bleue: string | null;
+  esp_sumup: string | null;
   nb_enfants: number | null;
   tickets_ouverture: number | null;
   tickets_fermeture: number | null;

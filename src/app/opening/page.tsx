@@ -56,7 +56,6 @@ import { FormMissingFieldsHint } from '../../components/forms/FormMissingFieldsH
 import { RADIUS } from '../../constants/design';
 
 type OpeningFieldError =
-  | 'feuilleDuJour'
   | 'ticketsOuverture'
   | 'chrono'
   | 'fondDeCaisse100'
@@ -212,11 +211,11 @@ function OpeningContent() {
     if (!existingOpening || hydratedRef.current) return;
     hydratedRef.current = true;
     const { opening, dailyInfo } = existingOpening;
+    const feuilleRaw = opening.feuilles_de_jour?.trim();
 
-    const feuilleRaw = Number(opening.feuilles_de_jour);
     setForm({
       missionId,
-      feuilleDuJour: Number.isFinite(feuilleRaw) ? feuilleRaw : null,
+      feuilleDuJour: feuilleRaw && Number.isFinite(Number(feuilleRaw)) ? Number(feuilleRaw) : null,
       ticketsOuverture: opening.tickets_ouverture,
       fondDeCaisse100: opening.fond_caisse_100,
       observations: opening.observations ?? '',
@@ -259,7 +258,6 @@ function OpeningContent() {
   }, [existingOpening, missionId]);
 
   const isFormValid =
-    form.feuilleDuJour !== null &&
     form.ticketsOuverture !== null &&
     (!showChrono || durationToSeconds(chrono) !== null) &&
     (!showChrono || areMondayChecksComplete(panneaux, affaires)) &&
@@ -275,7 +273,6 @@ function OpeningContent() {
 
   const missingFieldLabels = useMemo(() => {
     const items: string[] = [];
-    if (form.feuilleDuJour === null) items.push(t('forms.opening.feuilleDuJour'));
     if (form.ticketsOuverture === null) items.push(t('forms.opening.ticketsOuverture'));
     if (showChrono && durationToSeconds(chrono) === null) items.push(t('forms.opening.chrono'));
     if (form.fondDeCaisse100 === null) {
@@ -323,7 +320,6 @@ function OpeningContent() {
     }
     return items;
   }, [
-    form.feuilleDuJour,
     form.ticketsOuverture,
     showChrono,
     chrono,
@@ -347,7 +343,6 @@ function OpeningContent() {
   ]);
 
   function getFirstMissingField(): OpeningFieldError | null {
-    if (form.feuilleDuJour === null) return 'feuilleDuJour';
     if (form.ticketsOuverture === null) return 'ticketsOuverture';
     if (showChrono && durationToSeconds(chrono) === null) return 'chrono';
     if (form.fondDeCaisse100 === null) return 'fondDeCaisse100';
@@ -372,8 +367,6 @@ function OpeningContent() {
 
   function errorMessageForField(field: OpeningFieldError): string {
     switch (field) {
-      case 'feuilleDuJour':
-        return t('forms.opening.errorFeuilleDuJour');
       case 'ticketsOuverture':
         return t('forms.opening.errorTicketsOuverture');
       case 'chrono':
@@ -466,7 +459,7 @@ function OpeningContent() {
     fd.set('equipment', JSON.stringify(equipment.answers));
     fd.set('siteId', String(mission.site_id));
     fd.set('date', `${mission.year}-${pad2(mission.month)}-${pad2(mission.day)}`);
-    fd.set('feuillesDeJour', String(form.feuilleDuJour));
+    if (form.feuilleDuJour !== null) fd.set('feuillesDeJour', String(form.feuilleDuJour));
     fd.set('ticketsOuverture', String(form.ticketsOuverture));
     if (showChrono && chronoSeconds !== null) {
       fd.set('chronoSeconds', String(chronoSeconds));
@@ -693,13 +686,8 @@ function OpeningContent() {
             <FormNumberInput
               label={t('forms.opening.feuilleDuJour')}
               value={form.feuilleDuJour}
-              onChange={(v) => {
-                setForm((f) => ({ ...f, feuilleDuJour: v }));
-                if (fieldError === 'feuilleDuJour') setFieldError(null);
-              }}
+              onChange={(v) => setForm((f) => ({ ...f, feuilleDuJour: v }))}
               unit="count"
-              required
-              error={fieldError === 'feuilleDuJour'}
               inputMode="numeric"
               readOnly={isLocked}
             />
