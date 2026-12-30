@@ -47,3 +47,7 @@ Le teneur (ou le double) valide l’ouverture du manège : feuilles de jour, tic
 - Chrono : **lundi** seulement ; secondes entières ; 1er hors borne = retry UI ; 2e = Bureau + ticket « chrono mal calibré à XminYsec ».
 - Stock bas : un message Bureau par site × jour × seuil (`opening_low_feuilles` / `opening_low_tickets`), pas de spam au re-submit.
 - Date mission = ISO Paris, pas `new Date()` brut côté serveur.
+
+## Saisie simplifiée · 30 décembre 2026
+
+Migration PWA 20261230120000_simple_faults. Huit motifs maximum par sujet. Autre impose une précision. À l’ouverture, une absence de saisie (unreported) ne confirme aucun bon fonctionnement et ne répond à aucune demande. Les motifs historiques up et down restent lisibles et sont rapprochés du choix lift. Les cartes CRM affichent le nombre cumulé de signalements (report_count), distinct des signalements de la période. Les demandes ciblées restent facultatives.

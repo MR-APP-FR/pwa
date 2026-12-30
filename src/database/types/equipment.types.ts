@@ -1,7 +1,7 @@
 export type EquipmentAnswer = {
   recheck?: number;
   id: number;
-  state: 'ok' | 'unknown' | 'fault';
+  state: 'unreported' | 'ok' | 'unknown' | 'fault';
   codes: string[];
   note: string;
 };
