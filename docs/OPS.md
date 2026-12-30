@@ -170,3 +170,5 @@ Non exhaustif ; les messages de commit sont la trace fine.
 Les RPC `get_cash_controls`, `save_cash_control` et `read_cash_control_events` vérifient la session admin. Le test [cash_controls.sql](../supabase/tests/cash_controls.sql) s’exécute uniquement sur une base locale vide. Il crée ses propres rôles et données dans une transaction annulée. La migration 20261230090000 dépend de 20261230070000. La PWA continue à écrire dans `closing_form`. Le pointage ne déclenche aucun nouveau message, cron ou arrêt des feuilles de jour.
 
 Après les deux migrations, activer `NEXT_PUBLIC_CASH_CONTROL=true` et `NEXT_PUBLIC_ESP_SUMUP=true` côté CRM puis `NEXT_PUBLIC_ESP_SUMUP=true` côté PWA. Un retour à la version précédente des applications conserve les montants et le journal en base.
+
+La migration `20261230131537_cash_control_start_2027` démarre le pointage et le journal au 1er janvier 2027 inclus, selon la date d’exploitation. Les journées antérieures restent dans les rapports CA et les fiches terrain. Aucune validation rétroactive.

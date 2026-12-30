@@ -97,3 +97,5 @@ Migration PWA 20261230110000_auto_requalify. Une réponse de panne à une demand
 ## Saisie simplifiée · 30 décembre 2026
 
 Migration PWA 20261230120000_simple_faults. Huit motifs maximum par sujet. Autre impose une précision. À l’ouverture, une absence de saisie (unreported) ne confirme aucun bon fonctionnement et ne répond à aucune demande. Les motifs historiques up et down restent lisibles et sont rapprochés du choix lift. Les cartes CRM affichent le nombre cumulé de signalements (report_count), distinct des signalements de la période. Les demandes ciblées restent facultatives.
+
+La migration `20261230131537_cash_control_start_2027` démarre le pointage et le journal au 1er janvier 2027 inclus, selon la date d’exploitation. Les journées antérieures restent dans les rapports CA et les fiches terrain. Aucune validation rétroactive.

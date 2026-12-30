@@ -101,4 +101,39 @@ begin
   assert (select total=426 from public.data where day=29);
   assert (public.get_cash_controls(33,null,false)#>>'{2,amounts,cash}')::numeric=125.50;
 end $$;
+
+\ir ../migrations/20261230131537_cash_control_start_2027.sql
+insert into public.closing_form(site_id,date,user_id,recette_totale,carte_bleue,esp_sumup)
+values (33,'2026-12-31',8,350,100,10),(33,'2027-01-01',8,400,200,25);
+set role authenticated;
+do $$
+declare
+  v jsonb;
+  jan jsonb;
+begin
+  assert public.get_cash_controls(null,'2026-12-01',true)='[]'::jsonb;
+  assert public.get_cash_controls(null,null,true)='[]'::jsonb;
+  assert not exists (select from jsonb_array_elements(public.get_cash_controls(33,null,false)) d
+    where (d->>'date')::date < date '2027-01-01');
+  begin
+    perform public.save_cash_control(33,'2026-12-31',null,gen_random_uuid(),250,100,10);
+    raise exception 'old control accepted';
+  exception when invalid_parameter_value then null; end;
+  jan := public.get_cash_controls(33,'2027-01-01',true);
+  if (now() at time zone 'Europe/Paris')::date >= date '2027-01-01' then
+    assert jsonb_array_length(jan)=1 and jan#>>'{0,status}'='pending';
+    v := jan#>'{0,version}';
+    perform public.save_cash_control(33,'2027-01-01',v,gen_random_uuid(),150,200,25);
+    assert public.get_cash_controls(33,null,false)#>>'{0,status}'='done';
+    assert public.get_cash_controls(null,null,true)#>>'{0,date}'='2027-01-01';
+  else
+    assert jan='[]'::jsonb;
+  end if;
+end $$;
+reset role;
+do $$
+begin
+  assert (select total=350 from public.data where site_id=33 and year=2026 and month=12 and day=31);
+  assert not exists (select from public.cash_control_event where day='2026-12-31');
+end $$;
 rollback;
