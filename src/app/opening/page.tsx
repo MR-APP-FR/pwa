@@ -95,15 +95,18 @@ function durationToSeconds(value: DurationValue): number | null {
   return value.minutes * 60 + value.seconds;
 }
 
-function OpeningContent() {
-  const searchParams = useSearchParams();
+function OpeningMission() {
+  const missionId = Number(useSearchParams().get('id'));
+  return <OpeningContent key={missionId} missionId={missionId} />;
+}
+
+function OpeningContent({ missionId }: { missionId: number }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { colors } = useThemeColors();
   const { t } = useTranslation();
   const { data: currentUser } = useCurrentUser();
 
-  const missionId = Number(searchParams.get('id'));
   const { data: mission } = usePlanningById(
     Number.isFinite(missionId) && missionId > 0 ? missionId : null,
   );
@@ -1019,7 +1022,7 @@ function OpeningContent() {
 export default function OpeningPage() {
   return (
     <Suspense>
-      <OpeningContent />
+      <OpeningMission />
     </Suspense>
   );
 }

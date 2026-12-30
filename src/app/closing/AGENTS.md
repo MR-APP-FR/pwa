@@ -25,8 +25,8 @@ Fin de journée : chiffres caisse, checklist, photo télécollecte, enveloppe, G
 | Frais | `frais` numeric + `frais_raison` (= Remarque si frais > 0) |
 | Nettoyage | `nettoyage_fait`, `photo_seau_*` si oui ; `nettoyage_raison` (= Remarque) si non |
 | Geo | [../../lib/geo.ts](../../lib/geo.ts) `evaluateClosingForce` : distance vs GPS habituel du site (200 m) ; GPS client absent ne force que si l’ouverture du jour avait une position ; fix via [../../lib/geolocation.ts](../../lib/geolocation.ts) → `client_lat/lng` + `client_accuracy_m` (`coords.accuracy`) ou `client_geo_error` (`denied`/`timeout`/`unavailable`/`unsupported`) |
-| Forçage UX | Modale confirme ; motif = Remarque en tête (pas de 2ᵉ textarea) ; titres / hints distincts (i18n `forceReason*`) |
-| Deadline | [../../lib/parisTime.ts](../../lib/parisTime.ts) `getExpectedClosingDeadline` (`ferme`) |
+| Forçage UX | Remarque modifiable dans la modale, partagée avec le formulaire et transmise aussi pour une perte de carte seule ; titres / hints distincts (i18n `forceReason*`) |
+| Deadline | [../../lib/parisTime.ts](../../lib/parisTime.ts) `getExpectedClosingDeadline` (`ferme`), minuteur stable et recalcul à la reprise. Le forçage anticipé cesse à l’échéance si aucun autre motif ne subsiste. |
 | Photo | Storage `telecollecte-photos` — path en DB (`photo_url`, `photo_parking_url`, `photo_seau_url`) |
 | Parking | Si `site_infos.carte_parking` : question soir `closing_form.carte_parking` ; Oui → photo ; Non → Remarque → `photo_parking_raison`. Présente le matin + absente le soir → fermeture forcée `force_parking_lost` |
 | Confiserie | Si `site_infos.stand_confiserie` : champ `closing_form.confiserie` → sync `data.confiserie` |
@@ -50,3 +50,5 @@ Fin de journée : chiffres caisse, checklist, photo télécollecte, enveloppe, G
 - Distance fermeture vs **GPS habituel du manège** (`site.latitude/longitude`), pas vs l’ouverture du jour.
 
 `EquipmentControl` demande les nouvelles pannes. Non enregistre [] dans `equipment_report`, Oui nécessite un motif par équipement signalé. Aucun écrasement du matin.
+
+Le formulaire est remonté au changement d’identifiant de planning pour isoler les saisies de chaque mission.

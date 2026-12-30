@@ -51,3 +51,5 @@
 - Corps brief FR : catalogue JSON tagué + pick stable `date|site_id` (même seed côté Edge `_shared/encourage`).
 - Ne pas recalculer `crowd_level` ou ciel ici — afficher `site_weather` tel quel.
 - Badges messages = compteur `staff_message` non lus uniquement.
+
+Le 30/12/2026, `useAppDate` actualise la journée à minuit à Paris et au retour au premier plan. Une fermeture manquante ne change pas la mission du jour. Vérification avec `node --test scripts/mission-clock.test.mjs`.

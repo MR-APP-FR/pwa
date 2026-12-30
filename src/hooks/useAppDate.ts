@@ -1,8 +1,9 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { getDevDateOverride } from '../lib/dev/dateOverrideClient';
-import { toParisLocalDate } from '../lib/parisTime';
+import { watchTime } from '../lib/watchTime';
+import { parisWallClockToDate, toIsoDateString, toParisLocalDate } from '../lib/parisTime';
 
 function getMonday(d: Date): Date {
   const date = new Date(d);
@@ -15,10 +16,18 @@ function getMonday(d: Date): Date {
 
 /** Date / bornes de semaine utilisées par l'accueil, le planning et les missions. */
 export function useAppDate() {
+  const [dayMs, setDayMs] = useState(() => toParisLocalDate(getDevDateOverride() ?? new Date()).getTime());
+  useEffect(() => {
+    const tomorrow = new Date(dayMs);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const midnight = parisWallClockToDate(toIsoDateString(tomorrow), { hour: 0, minute: 0 });
+    return watchTime(midnight?.getTime() ?? null, () => {
+      setDayMs(toParisLocalDate(getDevDateOverride() ?? new Date()).getTime());
+    });
+  }, [dayMs]);
+
   return useMemo(() => {
-    // Y/M/D calés sur le jour calendaire Europe/Paris, quel que soit le
-    // fuseau de l'appareil — cf. audit 2026-08-18 §3.5.
-    const today = toParisLocalDate(getDevDateOverride() ?? new Date());
+    const today = new Date(dayMs);
     const weekStart = getMonday(today);
 
     const nextWeekStart = new Date(weekStart);
@@ -35,5 +44,5 @@ export function useAppDate() {
       nextWeekStart,
       nextWeekEnd,
     };
-  }, []);
+  }, [dayMs]);
 }

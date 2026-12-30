@@ -32,6 +32,7 @@ import { SUMUP_ENABLED } from '../../lib/cashReporting';
 import { isBrowserOffline } from '../../lib/offline';
 import { compressImageFile } from '../../lib/compressImageFile';
 import { formatDateTime, formatMissionDate } from '../../lib/formatDate';
+import { watchTime } from '../../lib/watchTime';
 import { getDevDateOverride } from '../../lib/dev/dateOverrideClient';
 import { evaluateClosingForce, GEO_CLOSE_MAX_METERS } from '../../lib/geo';
 import { requestGeolocation, type GeoFix } from '../../lib/geolocation';
@@ -178,8 +179,12 @@ const FORM_FIELD_TO_FORMDATA_KEY: Record<ClosingFieldKey, string | null> = {
   telecollectePhotoCapturedAtMs: null,
 };
 
-function ClosingContent() {
-  const searchParams = useSearchParams();
+function ClosingMission() {
+  const missionId = Number(useSearchParams().get('id'));
+  return <ClosingContent key={missionId} missionId={missionId} />;
+}
+
+function ClosingContent({ missionId }: { missionId: number }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { colors } = useThemeColors();
@@ -187,7 +192,6 @@ function ClosingContent() {
   const { data: currentUser } = useCurrentUser();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const missionId = Number(searchParams.get('id'));
   const { data: mission } = usePlanningById(
     Number.isFinite(missionId) && missionId > 0 ? missionId : null,
   );
@@ -345,14 +349,11 @@ function ClosingContent() {
     : '20H00';
 
   const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
+  // Dépendre de l'instant et non de l'objet Date recréé à chaque saisie.
+  const deadlineMs = closingDeadline?.getTime() ?? null;
+  useEffect(() => watchTime(deadlineMs, () => {
     setNow(getDevDateOverride() ?? new Date());
-  }, []);
-  useEffect(() => {
-    if (!closingDeadline || now >= closingDeadline) return;
-    const id = setInterval(() => setNow(getDevDateOverride() ?? new Date()), 30_000);
-    return () => clearInterval(id);
-  }, [closingDeadline, now]);
+  }), [deadlineMs]);
 
   useEffect(() => {
     let cancelled = false;
@@ -384,7 +385,8 @@ function ClosingContent() {
   // GPS KO déjà révélé, ou choix explicite de fermer le site plus tôt.
   const parkingLostForce =
     showParkingPhoto && carteParkingSoir === false && morningCarteParking === true;
-  const needsForceUi = forceRevealed || isFar || parkingLostForce;
+  const needsForceUi = (forceRevealed && forceCheck.needsForce) || isFar || parkingLostForce;
+  const showForceModal = forceModalOpen && needsForceUi;
   const forceModalTitleKey = isFar
     ? 'forms.closing.forceReasonLabelFar'
     : forceCheck.geoFailed
@@ -708,7 +710,7 @@ function ClosingContent() {
           anchorLongitude: siteLng,
           clientLatitude: clientLat,
           clientLongitude: clientLng,
-          beforeDeadline: isBeforeClosingDeadline,
+          beforeDeadline: closingDeadline !== null && (getDevDateOverride() ?? new Date()) < closingDeadline,
           geoRequiredLatitude: formsStatus?.openingLat,
           geoRequiredLongitude: formsStatus?.openingLng,
         });
@@ -770,7 +772,7 @@ function ClosingContent() {
         if (clientLng != null) fd.set('clientLng', String(clientLng));
         if (clientAccuracyM != null) fd.set('clientAccuracyM', String(clientAccuracyM));
         if (clientGeoError != null) fd.set('clientGeoError', clientGeoError);
-        if (check.needsForce && reason) fd.set('forceReason', reason.trim());
+        if ((check.needsForce || parkingLostForce) && reason) fd.set('forceReason', reason.trim());
 
         const result = await submitClosingForm(fd);
         if (!result.ok) {
@@ -953,7 +955,8 @@ function ClosingContent() {
                 value={form.observations}
                 readOnly={isLocked}
                 onChange={(e) => {
-                  setForm((f) => ({ ...f, observations: e.target.value }));
+                  const observations = e.target.value;
+                  setForm((f) => ({ ...f, observations }));
                   if (e.target.value.trim()) {
                     if (fieldError === 'observations') setFieldError(null);
                     setForceReasonEmpty(false);
@@ -1302,7 +1305,7 @@ function ClosingContent() {
             </FormSection>
           </div>
 
-          {submitError && !forceModalOpen && (
+          {submitError && !showForceModal && (
             <div
               className="mt-3 rounded-xl border px-3 py-2.5 text-sm"
               style={{ borderColor: colors.DANGER, color: colors.DANGER, backgroundColor: colors.ACCENT_RED_MUTED }}
@@ -1314,7 +1317,7 @@ function ClosingContent() {
       </div>
     </FormScrollLayout>
     <BottomSheetModal
-      isOpen={forceModalOpen}
+      isOpen={showForceModal}
       onClose={() => setForceModalOpen(false)}
       colors={colors}
       title={t(forceModalTitleKey, { time: closingDeadlineLabel })}
@@ -1332,11 +1335,24 @@ function ClosingContent() {
               : String(GEO_CLOSE_MAX_METERS),
         })}
       </p>
-      <p className="mb-3 text-sm" style={{ color: colors.TEXT_PRIMARY }}>
-        {remarqueTrim
-          ? t('forms.closing.forceReasonUsesRemarque')
-          : t('forms.closing.forceReasonNeedRemarque')}
-      </p>
+      <label className="block text-sm" style={{ color: colors.TEXT_PRIMARY }}>
+        {t('forms.closing.forceReasonNeedRemarque')}
+        <textarea
+          value={form.observations}
+          disabled={pending}
+          onChange={(e) => {
+            const observations = e.target.value;
+            setForm((f) => ({ ...f, observations }));
+            setForceReasonEmpty(false);
+          }}
+          rows={3}
+          className="mt-2 w-full rounded-xl border p-3 text-base"
+          style={{ borderColor: colors.BORDER, backgroundColor: colors.BG_PRIMARY }}
+        />
+      </label>
+      {remarqueTrim.length > 500 && (
+        <p role="alert" style={{ color: colors.DANGER }}>{t('forms.closing.forceTooLong')}</p>
+      )}
       {forceReasonEmpty && (
         <p className="mt-2 text-sm font-semibold" style={{ color: colors.DANGER }} role="alert">
           {t('forms.closing.forceReasonError')}
@@ -1349,7 +1365,7 @@ function ClosingContent() {
       )}
       <PrimaryButton
         onClick={handleForceConfirm}
-        disabled={pending || remarqueMissing}
+        disabled={pending || remarqueMissing || remarqueTrim.length > 500}
         className="mt-4 w-full py-3.5 text-base"
         style={{ backgroundColor: colors.DANGER }}
       >
@@ -1363,7 +1379,7 @@ function ClosingContent() {
 export default function ClosingPage() {
   return (
     <Suspense>
-      <ClosingContent />
+      <ClosingMission />
     </Suspense>
   );
 }
