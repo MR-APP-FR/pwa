@@ -19,7 +19,7 @@ export function EquipmentControl({
   const name = (key: number) => m.subjects.find((s) => s.id === key)?.name ?? tr('general');
   const options = m.catalog.filter(
     (f) =>
-      f.scope !== (id === 0 ? 'subject' : 'site') &&
+      f.code !== 'inspect' && f.scope !== (id === 0 ? 'subject' : 'site') &&
       !m.subjects.find((s) => s.id === id)?.disabled_faults.includes(f.code),
   );
   const label = (code: string) => {
@@ -151,7 +151,7 @@ export function EquipmentControl({
                 className="rounded-lg p-2 text-sm"
                 style={{ background: c.ACCENT_ORANGE_MUTED }}
               >
-                {tr('reported')} · {k.code ? label(k.code) : k.description}
+                {tr('reported')} · {k.code && k.code !== 'other' ? label(k.code) : k.description}
               </p>
             ))}
             <div className="flex gap-2">

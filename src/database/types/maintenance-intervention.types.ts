@@ -38,6 +38,7 @@ export interface MaintenanceIntervention {
   pannes_autre: string | null;
   sujet_ids: number[];
   sujet_names: string[];
+  review_reason?: string | null;
   status: MaintenanceInterventionStatus;
   urgent: boolean;
   assignee_user_id: number | null;

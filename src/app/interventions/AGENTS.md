@@ -55,3 +55,7 @@ Une seule visite `en_cours`/`en_pause` à la fois par tech.
 - Vidéos : hint taille max ~40 Mo
 
 `capture_equipment_check` crée un ticket par site, équipement et motif ouvert. Les répétitions ajoutent un événement. Pas de clôture automatique. Journal CRM Interventions → Contrôles par périodes de sept jours.
+
+## Interventions du 30 décembre 2026
+
+Migration PWA 20261230080000_intervention_review. Le motif inspect est réservé à la reprise des anciens dossiers. review_reason permet de préciser un ticket ouvert via classify_intervention. archived_reason distingue les archives sans réparation. Les motifs other sont distingués par leur texte normalisé. Les reprises ne créent aucun contrôle terrain et ne modifient aucune note.

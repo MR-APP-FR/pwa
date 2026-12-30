@@ -32,12 +32,17 @@ insert into pg_temp.closing_form values(33,'2026-12-30',42,'[{"id":1,"state":"fa
 insert into pg_temp.closing_form values(33,'2026-12-30',42,'[]');
 update pg_temp.opening_form set equipment_report='[{"id":1,"state":"ok","codes":[]},{"id":0,"state":"ok","codes":[]}]';
 if (select count(*) from pg_temp.equipment_check)<>4 or (select count(*) from pg_temp.intervention where status='signalee')<>2 or (select count(*) from pg_temp.intervention_event)<>3 then raise exception 'history mismatch'; end if;
-foreach bad in array array['[]'::jsonb,report #- '{0}',jsonb_set(report,'{0,codes}','["belt"]'),jsonb_set(report,'{0,codes}','["other"]'),jsonb_set(report,'{0,codes}','["unknown"]'),jsonb_set(report,'{0,id}','5')] loop
+foreach bad in array array['[]'::jsonb,report #- '{0}',jsonb_set(report,'{0,codes}','["belt"]'),jsonb_set(report,'{0,codes}','["other"]'),jsonb_set(report,'{0,codes}','["inspect"]'),jsonb_set(report,'{0,codes}','["unknown"]'),jsonb_set(report,'{0,id}','5')] loop
  begin
   insert into pg_temp.opening_form values(33,'2026-12-30',42,bad);
   raise exception 'accepted invalid input' using errcode='22000';
  exception when raise_exception then null;
  end;
 end loop;
+insert into pg_temp.closing_form values
+ (33,'2026-12-30',42,'[{"id":1,"state":"fault","codes":["other"],"note":"test A"}]'),
+ (33,'2026-12-30',42,'[{"id":1,"state":"fault","codes":["other"],"note":"test B"}]'),
+ (33,'2026-12-30',42,'[{"id":1,"state":"fault","codes":["other"],"note":"test A"}]');
+if (select count(*) from pg_temp.intervention where fault_code='other')<>2 then raise exception 'other issue grouping'; end if;
 end $$;
 rollback;

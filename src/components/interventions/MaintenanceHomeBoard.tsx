@@ -676,7 +676,7 @@ function TicketCard({
       ) : null}
       <div className="flex items-center gap-2">
         <p
-          className="min-w-0 flex-1 truncate text-sm font-medium"
+          className="min-w-0 flex-1 break-words text-sm font-medium"
           style={{ color: colors.TEXT_PRIMARY }}
         >
           {maintenanceTicketText(ticket)}

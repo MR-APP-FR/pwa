@@ -77,3 +77,7 @@ Sans qu’on te le demande, mets à jour la doc **dans le même PR / commit** qu
 Changement aussi côté CRM → rappeler dans le commit que l’autre dépôt doit être aligné (deux repos).
 
 Contrôles du 30/12/2026 · PWA et CRM partagent la migration `20261230060000_equipment_checks`. Le catalogue `equipment_fault` est commun, sans inférence par nom de sujet. Les options exclues sont dans `sujets.disabled_faults`. Historique `equipment_check` par site, jour, auteur et phase. Aucun effet sur les notes.
+
+## Interventions du 30 décembre 2026
+
+Migration PWA 20261230080000_intervention_review. Le motif inspect est réservé à la reprise des anciens dossiers. review_reason permet de préciser un ticket ouvert via classify_intervention. archived_reason distingue les archives sans réparation. Les motifs other sont distingués par leur texte normalisé. Les reprises ne créent aucun contrôle terrain et ne modifient aucune note.

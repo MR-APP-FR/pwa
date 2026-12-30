@@ -78,7 +78,7 @@ async function loadTicket(
   const { data, error } = await supabase
     .from('intervention')
     .select(
-      'id, site_id, description, pannes_autre, sujet_ids, status, urgent, assignee_user_id, scheduled_at, completed_at, resolution_notes, hold_reason, active_visit_id, reported_at, updated_at',
+      'id, site_id, description, pannes_autre, review_reason, sujet_ids, status, urgent, assignee_user_id, scheduled_at, completed_at, resolution_notes, hold_reason, active_visit_id, reported_at, updated_at',
     )
     .eq('id', id)
     .maybeSingle();
@@ -147,6 +147,7 @@ async function enrichRows(
       pannes_autre: (r.pannes_autre as string | null) ?? null,
       sujet_ids: sujetIds,
       sujet_names: sujetNames,
+      review_reason: (r.review_reason as string | null) ?? null,
       status: normalizeMaintenanceStatus(String(r.status)),
       urgent: Boolean(r.urgent),
       assignee_user_id: r.assignee_user_id == null ? null : Number(r.assignee_user_id),
@@ -173,7 +174,7 @@ export async function listMaintenanceInterventions(): Promise<
   const { data, error } = await session.supabase
     .from('intervention')
     .select(
-      'id, site_id, description, pannes_autre, sujet_ids, status, urgent, assignee_user_id, scheduled_at, completed_at, resolution_notes, hold_reason, active_visit_id, reported_at, updated_at',
+      'id, site_id, description, pannes_autre, review_reason, sujet_ids, status, urgent, assignee_user_id, scheduled_at, completed_at, resolution_notes, hold_reason, active_visit_id, reported_at, updated_at',
     )
     .in('status', OPEN_INTERVENTION_STATUSES)
     .order('urgent', { ascending: false })
