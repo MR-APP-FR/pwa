@@ -6,7 +6,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 # PWA employés — guide agent
 
-**30/12/2026 · Contrôles et avis Google.** Panneaux et rouleaux CB chaque jour, ustensiles et musique le lundi. Le compteur partagé du manège alimente la fermeture. Le CRM affiche les réponses présentes et le bilan mensuel donne aussi le nombre et le taux de non-déclarés. Migration PWA 20261230130000_daily_checks_reviews avant les deux applications.
+**30/12/2026 · Contrôles et avis Google.** Panneaux, rouleaux CB et ustensiles uniquement le lundi. Musique le lundi et les jours configurés. Le compteur partagé du manège alimente la fermeture. Le CRM affiche les réponses présentes et le bilan mensuel donne aussi le nombre et le taux de non-déclarés. Migration PWA 20261230130000_daily_checks_reviews avant les deux applications.
 
 Next **16** App Router (`src/`), React 19, Tailwind 4, TanStack Query, Zustand. Pas de service role en runtime Vercel.
 

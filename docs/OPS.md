@@ -90,7 +90,7 @@ Secrets Edge (dashboard Supabase, pas git) : `SUPABASE_URL`, `SUPABASE_SERVICE_R
 | Carte parking soir | PWA | RPC `report_closing_parking_card` → Bureau (perdue / toujours absente / retrouvée) |
 | Nettoyage Non à la fermeture | PWA | RPC `report_closing_nettoyage_skipped` → Bureau |
 | Stock bas à l’ouverture | PWA | RPC `report_opening_low_stock_to_bureau` → Bureau (feuilles renseignées < 10 ou tickets < 500) |
-| Manques à l’ouverture (panneaux / affaires Non) | PWA | RPC `report_monday_opening_issues_to_bureau` → Bureau (`monday_opening_issues`) |
+| Manques à l’ouverture du lundi (panneaux / affaires Non) | PWA | RPC `report_monday_opening_issues_to_bureau` → Bureau (`monday_opening_issues`) |
 | Rafraîchir catégories staff | CRM Filtres Staff → Rafraîchir | RPC `compute_staff_pool_scores` (force) — aussi cron lundi auto |
 | Création employé | CRM | `public.user` + login (pas d’Auth) ; claim PWA à la 1re connexion |
 | Login / claim MDP terrain | PWA → Edge `claim-login` | crée Auth si absent, sinon vérifie MDP |
@@ -113,7 +113,7 @@ Secrets Edge (dashboard Supabase, pas git) : `SUPABASE_URL`, `SUPABASE_SERVICE_R
 | `report_closing_nettoyage_skipped` | fermeture (RPC) | message Bureau nettoyage Non |
 | `notify_opening_missing` / `notify_closing_missing` | Edge cron | message Bureau relance |
 | `report_opening_low_stock_to_bureau` | ouverture (RPC) | message Bureau stock feuilles / tickets bas |
-| `report_monday_opening_issues_to_bureau` | ouverture quotidienne (RPC) | message Bureau panneaux / affaires manquants |
+| `report_monday_opening_issues_to_bureau` | ouverture du lundi (RPC) | message Bureau panneaux / affaires manquants |
 | `resolve_pannes_from_opening` | RPC ouverture | cloture tickets + message Inter |
 | `staff_message_site_ids_one_zone` | `staff_message` | un message = Tous ou une zone |
 | `set_updated_at` | plusieurs tables | `updated_at` |

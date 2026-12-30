@@ -5,12 +5,11 @@ import { useTranslation } from '../../hooks/useTranslation';
 import { YesNoToggle } from '../common/YesNoToggle';
 import { RADIUS } from '../../constants/design';
 import {
-  PANNEAUX_COLLES_KEYS, PANNEAUX_VOLANTS_KEYS, supplyKeys,
+  PANNEAUX_COLLES_KEYS, PANNEAUX_VOLANTS_KEYS, AFFAIRES_KEYS,
   type AffaireKey, type PanneauKey, type PanneauxState, type AffairesState,
 } from '../../lib/openingChecks';
 
 interface OpeningChecksProps {
-  monday: boolean;
   mode?: 'all' | 'panneaux' | 'affaires';
   panneaux: PanneauxState;
   onPanneauChange: (key: PanneauKey, value: boolean) => void;
@@ -103,7 +102,6 @@ function PanneauSubgroup({
 }
 
 export function OpeningChecks({
-  monday,
   mode = 'all',
   panneaux,
   onPanneauChange,
@@ -169,7 +167,7 @@ export function OpeningChecks({
           <p className="text-sm" style={{ color: colors.TEXT_SECONDARY }}>
             {t('forms.opening.affaires.intro')}
           </p>
-          {supplyKeys(monday).map((key) => {
+          {AFFAIRES_KEYS.map((key) => {
             const item = affaires[key];
             if (disabled && item.present === null) return null;
             return (

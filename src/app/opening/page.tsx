@@ -27,7 +27,7 @@ import { FormLockedBanner } from '../../components/forms/FormLockedBanner';
 import { LockedPhotoThumb } from '../../components/forms/LockedPhotoThumb';
 import { OpeningChecks } from '../../components/forms/OpeningChecks';
 import {
-  supplyKeys, validStock,
+  validStock,
   areOpeningChecksComplete,
   buildOpeningPayload,
   emptyAffairesState,
@@ -132,12 +132,12 @@ function OpeningContent() {
   const showCarteParking = terrainConfig?.carteParkingEnabled === true;
   const carteParkingLabel =
     terrainConfig?.questionParkingLabel ?? t('forms.opening.carteParkingCaisse');
-  const showChrono = useMemo(
+  const isMonday = useMemo(
     () => (missionDateIso ? dateIsoToJourSemaineKey(missionDateIso) === CHRONO_WEEKDAY_KEY : false),
     [missionDateIso],
   );
-  const showMusiqueDisney = showChrono || !!questions?.includes('musique_disney');
-  const showPompon = showChrono && terrainConfig?.pomponEnabled === true;
+  const showMusiqueDisney = isMonday || !!questions?.includes('musique_disney');
+  const showPompon = isMonday && terrainConfig?.pomponEnabled === true;
 
   const [form, setForm] = useState<OpeningFormData>({
     missionId,
@@ -259,8 +259,8 @@ function OpeningContent() {
 
   const isFormValid =
     form.ticketsOuverture !== null &&
-    (!showChrono || durationToSeconds(chrono) !== null) &&
-    areOpeningChecksComplete(panneaux, affaires, showChrono) &&
+    (!isMonday || durationToSeconds(chrono) !== null) &&
+    (!isMonday || areOpeningChecksComplete(panneaux, affaires)) &&
     form.fondDeCaisse100 !== null &&
     !needsNoJustification(form.fondDeCaisse100, fondDeCaisseJustification) &&
     nettoyageVeille !== null &&
@@ -274,7 +274,7 @@ function OpeningContent() {
   const missingFieldLabels = useMemo(() => {
     const items: string[] = [];
     if (form.ticketsOuverture === null) items.push(t('forms.opening.ticketsOuverture'));
-    if (showChrono && durationToSeconds(chrono) === null) items.push(t('forms.opening.chrono'));
+    if (isMonday && durationToSeconds(chrono) === null) items.push(t('forms.opening.chrono'));
     if (form.fondDeCaisse100 === null) {
       items.push(fondDeCaisseLabel);
     } else if (needsNoJustification(form.fondDeCaisse100, fondDeCaisseJustification)) {
@@ -299,27 +299,29 @@ function OpeningContent() {
       }
     }
     if (!equipment.complete) items.push(t('equipment.incomplete'));
-    for (const key of Object.keys(panneaux) as PanneauKey[]) {
-      if (panneaux[key] === null) {
-        items.push(t(`forms.opening.panneaux.items.${key}`));
+    if (isMonday) {
+      for (const key of Object.keys(panneaux) as PanneauKey[]) {
+        if (panneaux[key] === null) {
+          items.push(t(`forms.opening.panneaux.items.${key}`));
+        }
       }
-    }
-    for (const key of supplyKeys(showChrono)) {
-      const item = affaires[key];
-      if (item.present === null) {
-        items.push(t(`forms.opening.affaires.items.${key}`));
-      } else if (item.present === false && !validStock(item.reste)) {
-        items.push(
-          t('forms.common.missingNoJustification', {
-            field: t(`forms.opening.affaires.items.${key}`),
-          }),
-        );
+      for (const key of AFFAIRES_KEYS) {
+        const item = affaires[key];
+        if (item.present === null) {
+          items.push(t(`forms.opening.affaires.items.${key}`));
+        } else if (item.present === false && !validStock(item.reste)) {
+          items.push(
+            t('forms.common.missingNoJustification', {
+              field: t(`forms.opening.affaires.items.${key}`),
+            }),
+          );
+        }
       }
     }
     return items;
   }, [
     form.ticketsOuverture,
-    showChrono,
+    isMonday,
     chrono,
     form.fondDeCaisse100,
     fondDeCaisseJustification,
@@ -342,7 +344,7 @@ function OpeningContent() {
 
   function getFirstMissingField(): OpeningFieldError | null {
     if (form.ticketsOuverture === null) return 'ticketsOuverture';
-    if (showChrono && durationToSeconds(chrono) === null) return 'chrono';
+    if (isMonday && durationToSeconds(chrono) === null) return 'chrono';
     if (form.fondDeCaisse100 === null) return 'fondDeCaisse100';
     if (needsNoJustification(form.fondDeCaisse100, fondDeCaisseJustification)) {
       return 'fondDeCaisse100Justification';
@@ -414,7 +416,7 @@ function OpeningContent() {
     setFieldError(null);
 
     let chronoSeconds: number | null = null;
-    if (showChrono) {
+    if (isMonday) {
       chronoSeconds = durationToSeconds(chrono);
       if (chronoSeconds !== null && !isChronoInExpectedRange(chronoSeconds)) {
         if (chronoOutOfRangeAttempts === 0) {
@@ -449,7 +451,7 @@ function OpeningContent() {
     if (!mission) return;
 
     let chronoSeconds: number | null = null;
-    if (showChrono) {
+    if (isMonday) {
       chronoSeconds = durationToSeconds(chrono);
     }
 
@@ -459,19 +461,21 @@ function OpeningContent() {
     fd.set('date', `${mission.year}-${pad2(mission.month)}-${pad2(mission.day)}`);
     if (form.feuilleDuJour !== null) fd.set('feuillesDeJour', String(form.feuilleDuJour));
     fd.set('ticketsOuverture', String(form.ticketsOuverture));
-    if (showChrono && chronoSeconds !== null) {
+    if (isMonday && chronoSeconds !== null) {
       fd.set('chronoSeconds', String(chronoSeconds));
       if (!isChronoInExpectedRange(chronoSeconds)) {
         fd.set('chronoConfirmOutOfRange', '1');
       }
     }
-    const checks = buildOpeningPayload(panneaux, affaires, showChrono);
-    if (!checks) {
-      setSubmitError(t('forms.opening.errorMondayChecks'));
-      return;
+    if (isMonday) {
+      const checks = buildOpeningPayload(panneaux, affaires);
+      if (!checks) {
+        setSubmitError(t('forms.opening.errorMondayChecks'));
+        return;
+      }
+      fd.set('panneaux', JSON.stringify(checks.panneaux));
+      fd.set('affaires', JSON.stringify(checks.affaires));
     }
-    fd.set('panneaux', JSON.stringify(checks.panneaux));
-    fd.set('affaires', JSON.stringify(checks.affaires));
     fd.set('fondCaisse100', form.fondDeCaisse100 ? '1' : '0');
     const observations = buildObservationsWithJustifications(form.observations, [
       { label: fondDeCaisseLabel, value: form.fondDeCaisse100, justification: fondDeCaisseJustification },
@@ -828,11 +832,10 @@ function OpeningContent() {
             <EquipmentControl model={equipment} locked={isLocked ? (existingOpening?.opening?.equipment_report ?? null) : undefined} />
           </FormSection>
 
-          {(!isLocked || existingOpening?.opening?.panneaux || existingOpening?.opening?.affaires) && (
+          {isMonday && (!isLocked || existingOpening?.opening?.panneaux || existingOpening?.opening?.affaires) && (
             <>
               <FormSection title={t('forms.opening.sectionPanneaux')}>
                 <OpeningChecks
-                  monday={showChrono}
                   mode="panneaux"
                   panneaux={panneaux}
                   onPanneauChange={(key, value) => {
@@ -859,7 +862,6 @@ function OpeningContent() {
               </FormSection>
               <FormSection title={t('forms.opening.sectionAffaires')}>
                 <OpeningChecks
-                  monday={showChrono}
                   mode="affaires"
                   panneaux={panneaux}
                   onPanneauChange={(key, value) => {
@@ -887,7 +889,7 @@ function OpeningContent() {
             </>
           )}
 
-          {showChrono && (
+          {isMonday && (
             <FormSection title={t('forms.opening.sectionChrono')} danger={chronoOutOfRangeAttempts > 0}>
               <p
                 className="whitespace-pre-line text-sm leading-relaxed"

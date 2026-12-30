@@ -4,7 +4,7 @@ Omettre le stock ne bloque jamais l’ouverture et ne déclenche aucune alerte f
 
 ## Métier
 
-Le teneur (ou le double) valide l’ouverture du manège : stock de feuilles de jour facultatif, tickets, fond caisse (**montant par site** via `site_infos.fond_caisse`, défaut 100 €), observations, GPS **vs GPS habituel du manège** (`site.latitude/longitude`, seuil 200 m), chrono **lundi** (2 min 25–35, sinon retry puis alerte Bureau + intervention urgente), option carte parking si configurée sur le site. Trop loin ou GPS absent → **ouverture forcée** (Remarque obligatoire) + alerte Bureau. Seuils stock : feuilles renseignées < 10 ou tickets < 500 → alerte Bureau (idempotent site × jour × type). **Tous les jours** : panneaux et rouleaux CB. Lundi aussi ustensiles, fournitures, entretien et musique (également les autres jours si configurée). Données (`opening_form.panneaux` / `affaires`) ; manquants → Bureau `monday_opening_issues` ; **pompons** si `site_infos.pompon` → `daily_info.pompon`.
+Le teneur (ou le double) valide l’ouverture du manège : stock de feuilles de jour facultatif, tickets, fond caisse (**montant par site** via `site_infos.fond_caisse`, défaut 100 €), observations, GPS **vs GPS habituel du manège** (`site.latitude/longitude`, seuil 200 m), chrono **lundi** (2 min 25–35, sinon retry puis alerte Bureau + intervention urgente), option carte parking si configurée sur le site. Trop loin ou GPS absent → **ouverture forcée** (Remarque obligatoire) + alerte Bureau. Seuils stock : feuilles renseignées < 10 ou tickets < 500 → alerte Bureau (idempotent site × jour × type). **Lundi uniquement** : panneaux, rouleaux CB, ustensiles, fournitures et entretien. Musique le lundi et les autres jours si configurée. Données (`opening_form.panneaux` / `affaires`) ; manquants → Bureau `monday_opening_issues` ; **pompons** si `site_infos.pompon` → `daily_info.pompon`.
 
 ## Écran
 
@@ -28,7 +28,7 @@ Le teneur (ou le double) valide l’ouverture du manège : stock de feuilles de 
 | RPC forçage | `report_forced_opening_to_bureau` — Bureau titre `Ouverture` / corps `🔒 Ouverture forcée` |
 | RPC | `report_chrono_out_of_range` — message canal `bureau` + `intervention` urgente |
 | RPC stock | `report_opening_low_stock_to_bureau` — Bureau si feuilles/FDJ < 10 (`opening_low_feuilles`, corps `📄 Feuilles niveau bas`) ou tickets < 500 (`opening_low_tickets`, `🎟️ Tickets niveau bas`) |
-| RPC quotidienne | `report_monday_opening_issues_to_bureau` — kind `monday_opening_issues` si panneau/affaire manquant |
+| RPC du lundi | `report_monday_opening_issues_to_bureau` — kind `monday_opening_issues` si panneau/affaire manquant |
 | Config site | `site_infos` / hook `useSiteTerrainConfig` (`fond_caisse`, `stand_confiserie`, `carte_parking`, `pompon`) |
 | Carte parking | Non à l’ouverture → RPC `report_parking_card_missing` (Bureau absente / toujours absente + message zone). Si le dernier état connu était présente : DM + push à cette personne. Oui après une absence → RPC `report_parking_card_present` (Bureau retrouvée). Dès qu’elle est retrouvée, plus de relance. |
 | RLS | Binôme planifié (`planning.user_id` / `double_id`) |

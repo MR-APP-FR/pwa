@@ -104,9 +104,9 @@ function parseInput(formData: FormData): SubmitOpeningInput | { error: string } 
       ? { clientLat, clientLng, clientAccuracyM, clientGeoError: null }
       : { clientLat: null, clientLng: null, clientAccuracyM: null, clientGeoError };
 
-  const isChronoDay = dateIsoToJourSemaineKey(date) === CHRONO_WEEKDAY_KEY;
+  const isMonday = dateIsoToJourSemaineKey(date) === CHRONO_WEEKDAY_KEY;
   let chronoSeconds: number | null = null;
-  if (isChronoDay) {
+  if (isMonday) {
     const chronoRaw = formData.get('chronoSeconds');
     if (chronoRaw === null || chronoRaw === '') {
       return { error: 'Chrono manquant.' };
@@ -120,7 +120,7 @@ function parseInput(formData: FormData): SubmitOpeningInput | { error: string } 
 
   let panneaux: SubmitOpeningInput['panneaux'] = null;
   let affaires: SubmitOpeningInput['affaires'] = null;
-  {
+  if (isMonday) {
     const panneauxRaw = parseJsonObject(formData, 'panneaux');
     const affairesRaw = parseJsonObject(formData, 'affaires');
     if (!panneauxRaw || typeof panneauxRaw !== 'object' || Array.isArray(panneauxRaw)) {
@@ -129,7 +129,7 @@ function parseInput(formData: FormData): SubmitOpeningInput | { error: string } 
     if (!affairesRaw || typeof affairesRaw !== 'object' || Array.isArray(affairesRaw)) {
       return { error: 'Affaires manquantes.' };
     }
-    if (!isOpeningPayloadValid(panneauxRaw, affairesRaw, isChronoDay)) {
+    if (!isOpeningPayloadValid(panneauxRaw, affairesRaw)) {
       return { error: 'Contrôles des panneaux ou du stock incomplets.' };
     }
     panneaux = panneauxRaw as SubmitOpeningInput['panneaux'];

@@ -33,10 +33,6 @@ export function emptyAffairesState(): AffairesState {
   };
 }
 
-export function supplyKeys(monday: boolean): readonly AffaireKey[] {
-  return monday ? AFFAIRES_KEYS : ['rouleaux_cb'];
-}
-
 export function validStock(value: string) {
   return /^\d+$/.test(value.trim()) && Number.isSafeInteger(Number(value));
 }
@@ -44,12 +40,11 @@ export function validStock(value: string) {
 export function areOpeningChecksComplete(
   panneaux: PanneauxState,
   affaires: AffairesState,
-  monday: boolean,
 ): boolean {
   for (const key of [...PANNEAUX_COLLES_KEYS, ...PANNEAUX_VOLANTS_KEYS]) {
     if (panneaux[key] === null) return false;
   }
-  for (const key of supplyKeys(monday)) {
+  for (const key of AFFAIRES_KEYS) {
     const item = affaires[key];
     if (item.present === null) return false;
     if (item.present === false && !validStock(item.reste)) return false;
@@ -60,9 +55,8 @@ export function areOpeningChecksComplete(
 export function buildOpeningPayload(
   panneaux: PanneauxState,
   affaires: AffairesState,
-  monday: boolean,
 ): { panneaux: OpeningPanneaux; affaires: OpeningAffaires } | null {
-  if (!areOpeningChecksComplete(panneaux, affaires, monday)) return null;
+  if (!areOpeningChecksComplete(panneaux, affaires)) return null;
 
   const panneauxOut = {} as OpeningPanneaux;
   for (const key of [...PANNEAUX_COLLES_KEYS, ...PANNEAUX_VOLANTS_KEYS]) {
@@ -70,7 +64,7 @@ export function buildOpeningPayload(
   }
 
   const affairesOut = {} as OpeningAffaires;
-  for (const key of supplyKeys(monday)) {
+  for (const key of AFFAIRES_KEYS) {
     const item = affaires[key];
     const present = item.present === true;
     const resteRaw = item.reste.trim();
@@ -84,9 +78,9 @@ export function buildOpeningPayload(
   return { panneaux: panneauxOut, affaires: affairesOut };
 }
 
-export function isOpeningPayloadValid(panels: unknown, stock: unknown, monday: boolean): boolean {
+export function isOpeningPayloadValid(panels: unknown, stock: unknown): boolean {
   if (!panels || !stock || typeof panels !== 'object' || typeof stock !== 'object') return false;
-  const keys = supplyKeys(monday);
+  const keys = AFFAIRES_KEYS;
   const signs = [...PANNEAUX_COLLES_KEYS, ...PANNEAUX_VOLANTS_KEYS];
   return Object.keys(panels).length === signs.length && Object.keys(stock).length === keys.length &&
     signs.every(key => typeof (panels as OpeningPanneaux)[key] === 'boolean') &&
